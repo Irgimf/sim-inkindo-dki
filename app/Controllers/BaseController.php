@@ -45,13 +45,72 @@ abstract class BaseController extends Controller
 
     /**
      * Resolve the public asset directory of the sibling inkindo-dki-web application.
+     * Supports overriding via .env `app.webPublicPath` for cPanel deployments.
      */
     protected function getInkindoWebPublicPath(): string
     {
+        $configured = trim((string) env('app.webPublicPath', ''));
+        if ($configured !== '') {
+            return rtrim($configured, '/\\') . DIRECTORY_SEPARATOR;
+        }
+
         return dirname(rtrim(ROOTPATH, '/\\'))
             . DIRECTORY_SEPARATOR . 'inkindo-dki-web'
             . DIRECTORY_SEPARATOR . 'public'
             . DIRECTORY_SEPARATOR;
+    }
+
+    /**
+     * Normalize and validate a public website URL (only allow http/https; reject javascript:/data:).
+     */
+    protected function normalizeSafeWebsite(?string $raw): string
+    {
+        $val = trim((string) $raw);
+        if ($val === '' || $val === '-') {
+            return '-';
+        }
+        if (preg_match('/^(javascript|data|vbscript|file):/i', $val)) {
+            return '-';
+        }
+        if (!preg_match('#^https?://#i', $val)) {
+            $val = 'https://' . ltrim($val, '/');
+        }
+        if (!filter_var($val, FILTER_VALIDATE_URL)) {
+            return '-';
+        }
+        $scheme = strtolower((string) parse_url($val, PHP_URL_SCHEME));
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return '-';
+        }
+        return $val;
+    }
+
+    /**
+     * Sanitize rich HTML content stored in CMS to prevent Stored XSS and hidden SEO spam scripts.
+     */
+    protected function sanitizeRichHtml(?string $html): ?string
+    {
+        $html = trim((string) $html);
+        if ($html === '') {
+            return null;
+        }
+
+        // Hapus tag berbahaya beserta isinya
+        $html = preg_replace('#<(script|style|iframe|object|embed|form|input|button|textarea|meta|link)\b[^>]*>.*?</\1>#is', '', $html) ?? $html;
+        $html = preg_replace('#<(script|style|iframe|object|embed|form|input|button|textarea|meta|link)\b[^>]*\/?>#is', '', $html) ?? $html;
+
+        // Izinkan hanya tag pemformatan aman
+        $allowedTags = '<p><br><h2><h3><h4><h5><ul><ol><li><strong><b><em><i><u><blockquote><a>';
+        $html = strip_tags($html, $allowedTags);
+
+        // Hapus seluruh atribut event handler (onclick, onerror, onload, dll.) dan style inline
+        $html = preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
+        $html = preg_replace('/\s+style\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
+
+        // Pastikan href hanya menggunakan http/https atau path relatif aman (blokir javascript:/data:)
+        $html = preg_replace('/href\s*=\s*(["\'])\s*(?:javascript|data|vbscript):[^"\']*\1/i', 'href="#"', $html) ?? $html;
+
+        return trim($html) ?: null;
     }
 
     /**
@@ -71,7 +130,7 @@ abstract class BaseController extends Controller
         $target = $webPublicRoot . $normalizedRel;
 
         if (!is_dir($targetDir)) {
-            @mkdir($targetDir, 0777, true);
+            @mkdir($targetDir, 0755, true);
         }
         @copy($source, $target);
     }
@@ -110,7 +169,7 @@ abstract class BaseController extends Controller
 
         $destDir = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $subFolder);
         if (!is_dir($destDir)) {
-            mkdir($destDir, 0777, true);
+            mkdir($destDir, 0755, true);
         }
 
         $newName = $prefix . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
@@ -157,13 +216,23 @@ abstract class BaseController extends Controller
             if (@getimagesize($file->getTempName()) === false) {
                 return null;
             }
-        } elseif ($ext === 'pdf' && $mime !== 'application/pdf') {
-            return null;
+        } elseif ($ext === 'pdf') {
+            if ($mime !== 'application/pdf') {
+                return null;
+            }
+            $fh = @fopen($file->getTempName(), 'rb');
+            $header = $fh ? fread($fh, 5) : '';
+            if ($fh) {
+                fclose($fh);
+            }
+            if ($header !== '%PDF-') {
+                return null;
+            }
         }
 
         $destDir = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $subFolder);
         if (!is_dir($destDir)) {
-            mkdir($destDir, 0777, true);
+            mkdir($destDir, 0755, true);
         }
 
         $newName = $prefix . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;

@@ -35,6 +35,10 @@ class SecurityHeadersFilter implements FilterInterface
         ]);
         $response->setHeader('Content-Security-Policy', $csp);
 
+        if ($request instanceof \CodeIgniter\HTTP\IncomingRequest && $request->isSecure()) {
+            $response->setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+
         return $response;
     }
 }

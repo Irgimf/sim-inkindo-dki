@@ -48,7 +48,7 @@
                                 else if($k == 'menengah') $bg = 'bg-warning text-dark';
                                 else if($k == 'besar') $bg = 'bg-danger';
                             ?>
-                            <span class="badge <?= $bg; ?>"><?= strtoupper($company['kualifikasi']); ?></span>
+                            <span class="badge <?= $bg; ?>"><?= esc(strtoupper((string) ($company['kualifikasi'] ?? ''))); ?></span>
                         </td>
                     </tr>
                     <tr>
@@ -58,7 +58,7 @@
                             <?php 
                                 $kat = isset($company['kategori_sbu']) && !empty($company['kategori_sbu']) ? $company['kategori_sbu'] : '-';
                             ?>
-                            <span class="badge bg-secondary fw-semibold"><?= $kat; ?></span>
+                            <span class="badge bg-secondary fw-semibold"><?= esc($kat); ?></span>
                         </td>
                     </tr>
                 </table>

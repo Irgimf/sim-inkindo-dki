@@ -1,0 +1,20 @@
+# Proteksi root CodeIgniter 4 pada lingkungan cPanel
+Options -Indexes
+
+# Blokir akses langsung ke file sensitif (.env, .git, composer, spark, dll.)
+<FilesMatch "(^\.|composer\.(json|lock)|spark|phpunit|builds|README\.md|LICENSE)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Jika DocumentRoot cPanel belum diarahkan ke /public, arahkan semua request ke /public
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^$ public/ [L]
+    RewriteRule ((?s).*) public/$1 [L]
+</IfModule>

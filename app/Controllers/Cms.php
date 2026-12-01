@@ -191,7 +191,7 @@ class Cms extends BaseController
         $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
         $destDir = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $subFolder);
         if (!is_dir($destDir)) {
-            mkdir($destDir, 0777, true);
+            mkdir($destDir, 0755, true);
         }
 
         $uploadedPaths = [];
@@ -777,7 +777,7 @@ class Cms extends BaseController
             'file_pdf'         => $pdfPath,
             'external_url'     => trim((string) $this->request->getPost('external_url')) ?: null,
             'ringkasan'        => trim((string) $this->request->getPost('ringkasan')) ?: null,
-            'konten'           => trim((string) $this->request->getPost('konten')) ?: null,
+            'konten'           => $this->sanitizeRichHtml((string) $this->request->getPost('konten')),
             'galeri_foto_json' => !empty($galeriPhotos) ? json_encode($galeriPhotos) : null,
             'homepage_slot'    => $homepageSlot,
         ]);
@@ -895,7 +895,7 @@ class Cms extends BaseController
             'file_pdf'         => $pdfPath,
             'external_url'     => trim((string) $this->request->getPost('external_url')) ?: null,
             'ringkasan'        => trim((string) $this->request->getPost('ringkasan')) ?: null,
-            'konten'           => trim((string) $this->request->getPost('konten')) ?: null,
+            'konten'           => $this->sanitizeRichHtml((string) $this->request->getPost('konten')),
             'galeri_foto_json' => !empty($mergedGaleri) ? json_encode($mergedGaleri) : null,
             'homepage_slot'    => $homepageSlot,
         ]);

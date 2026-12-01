@@ -148,7 +148,7 @@ class Mitra extends BaseController
             'alamat'           => trim((string) $this->request->getVar('alamat')) ?: '-',
             'telepon'          => trim((string) $this->request->getVar('telepon')) ?: '-',
             'email'            => trim((string) $this->request->getVar('email')) ?: '-',
-            'website'          => trim((string) $this->request->getVar('website')) ?: '-',
+            'website'          => $this->normalizeSafeWebsite((string) $this->request->getVar('website')),
             'durasi_tahun'     => 1,
             'status_kemitraan' => $statusKemitraan,
             'approved_at'      => $approvedAt,
@@ -211,7 +211,7 @@ class Mitra extends BaseController
             'alamat'          => trim((string) $this->request->getVar('alamat')) ?: '-',
             'telepon'         => trim((string) $this->request->getVar('telepon')) ?: '-',
             'email'           => trim((string) $this->request->getVar('email')) ?: '-',
-            'website'         => trim((string) $this->request->getVar('website')) ?: '-',
+            'website'         => $this->normalizeSafeWebsite((string) $this->request->getVar('website')),
             'expired_at'      => $expiredAt,
         ];
 

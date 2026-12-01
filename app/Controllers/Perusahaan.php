@@ -112,7 +112,7 @@ class Perusahaan extends BaseController
             'telepon'      => trim((string) $this->request->getVar('telepon')) ?: '-',
             'fax'          => trim((string) $this->request->getVar('fax')) ?: '-',
             'email'        => trim((string) $this->request->getVar('email')) ?: '-',
-            'website'      => trim((string) $this->request->getVar('website')) ?: '-',
+            'website'      => $this->normalizeSafeWebsite((string) $this->request->getVar('website')),
         ]);
 
         $newCompanyId = (int) $this->companyModel->getInsertID();
@@ -176,7 +176,7 @@ class Perusahaan extends BaseController
             'telepon'      => trim((string) $this->request->getVar('telepon')) ?: '-',
             'fax'          => trim((string) $this->request->getVar('fax')) ?: '-',
             'email'        => trim((string) $this->request->getVar('email')) ?: '-',
-            'website'      => trim((string) $this->request->getVar('website')) ?: '-',
+            'website'      => $this->normalizeSafeWebsite((string) $this->request->getVar('website')),
         ]);
 
         $this->companyModel->syncCompanyToMember((int) $id);

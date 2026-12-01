@@ -1,10 +1,11 @@
-# Nonaktifkan eksekusi skrip & akses file HTML/SVG berbahaya di folder upload
+# Nonaktifkan eksekusi skrip & akses file HTML/SVG/PHP berbahaya di folder upload (Apache & LiteSpeed cPanel)
 Options -ExecCGI -Indexes
 <IfModule mod_mime.c>
-    RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .phar .pl .py .cgi
-    RemoveType .php .phtml .php3 .php4 .php5 .php7 .phar .pl .py .cgi
+    RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .pht .phar .inc .pl .py .cgi
+    RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .pht .phar .inc .pl .py .cgi
 </IfModule>
-<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phar|pl|py|jsp|asp|sh|cgi|html|htm|shtml|svg)$">
+<FilesMatch "\.(php[0-9]?|phtml|pht|phar|inc|pl|py|jsp|asp|aspx|sh|cgi|html|htm|shtml|svg)$">
+    SetHandler none
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

@@ -47,7 +47,7 @@
                             else if($k == 'menengah') $bg = 'badge-soft-warning';
                             else if($k == 'besar') $bg = 'badge-soft-danger';
                         ?>
-                        <span class="badge rounded-pill <?= $bg; ?> px-3 py-2"><?= strtoupper($c['kualifikasi'] ?? ''); ?></span>
+                        <span class="badge rounded-pill <?= $bg; ?> px-3 py-2"><?= esc(strtoupper((string) ($c['kualifikasi'] ?? ''))); ?></span>
                     </td>
                     <td>
                         <?php 
