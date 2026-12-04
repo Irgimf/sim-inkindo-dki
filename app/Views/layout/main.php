@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token-name" content="<?= esc(csrf_token()); ?>">
     <meta name="csrf-token-value" content="<?= esc(csrf_hash()); ?>">
+    <link rel="icon" type="image/png" href="/icon/inkindo.png?v=1">
+    <link rel="shortcut icon" type="image/png" href="/icon/inkindo.png?v=1">
+    <link rel="apple-touch-icon" href="/icon/inkindo.png?v=1">
     <title><?= !empty($title) ? esc($title) . ' - SIM-INKINDO DKI' : 'SIM-INKINDO DKI - Sistem Informasi & Manajemen INKINDO DKI' ?></title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">

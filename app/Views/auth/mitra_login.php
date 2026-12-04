@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token-name" content="<?= esc(csrf_token()) ?>">
     <meta name="csrf-token-value" content="<?= esc(csrf_hash()) ?>">
+    <link rel="icon" type="image/png" href="/icon/inkindo.png?v=1">
+    <link rel="shortcut icon" type="image/png" href="/icon/inkindo.png?v=1">
+    <link rel="apple-touch-icon" href="/icon/inkindo.png?v=1">
     <title>Portal Mitra Kerja - SIM-INKINDO DKI</title>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
