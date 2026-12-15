@@ -293,13 +293,13 @@
                             <!-- Pratinjau Mini Persis Tampilan Banner Utama di WebProfile -->
                             <div class="hero-mini-preview position-relative rounded-3 overflow-hidden mb-2 shadow-sm" style="aspect-ratio: 740 / 280; background: #0f172a;">
                                 <img src="<?= esc($bImgUrl); ?>" alt="<?= esc($b['judul']); ?>" style="width: 100%; height: 100%; object-fit: cover; display: block;">
-                                <div class="position-absolute top-0 start-0 bottom-0 d-flex flex-column justify-content-center px-4 py-3" style="max-width: 72%; z-index: 2; pointer-events: none;">
+                                <div class="position-absolute start-0 end-0 bottom-0 d-flex flex-column justify-content-end" style="padding: 22px 14px 10px; background: linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.7) 58%, rgba(15,23,42,0.88) 100%); z-index: 2; pointer-events: none;">
                                     <?php if (!empty($b['subjudul'])): ?>
-                                        <div class="text-white fw-medium mb-1" style="font-size: 12px; text-shadow: 0 2px 8px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.9);">
+                                        <div style="font-size: 9.5px; font-weight: 600; letter-spacing: 0.35px; text-transform: uppercase; color: rgba(255,255,255,0.84); margin-bottom: 2px; text-shadow: 0 1px 4px rgba(0,0,0,0.85);">
                                             <?= esc($b['subjudul']); ?>
                                         </div>
                                     <?php endif; ?>
-                                    <div class="text-white fw-bold" style="font-size: 17px; line-height: 1.25; text-shadow: 0 2px 10px rgba(0,0,0,0.9), 0 1px 4px rgba(0,0,0,0.9);">
+                                    <div class="text-white" style="font-size: 12.5px; line-height: 1.3; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,0.9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                                         <?= esc($b['judul']); ?>
                                     </div>
                                 </div>
@@ -833,13 +833,18 @@
                                 <div class="position-absolute top-50 end-0 translate-middle-y me-2 d-flex align-items-center justify-content-center rounded-circle text-white" style="width: 28px; height: 28px; background: rgba(255,255,255,0.2); backdrop-filter: blur(4px);">
                                     <i class="bi bi-chevron-right small"></i>
                                 </div>
-                                <div class="position-absolute top-0 start-0 bottom-0 d-flex flex-column justify-content-center px-5 py-3" style="max-width: 72%; z-index: 2; pointer-events: none;">
-                                    <div id="bm_live_preview_subjudul" class="text-white fw-medium mb-1" style="font-size: 13.5px; text-shadow: 0 2px 8px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.9);">
+                                <div class="position-absolute start-0 end-0 bottom-0 d-flex flex-column justify-content-end" style="padding: 26px 90px 12px 16px; background: linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.7) 58%, rgba(15,23,42,0.88) 100%); z-index: 2; pointer-events: none;">
+                                    <div id="bm_live_preview_subjudul" style="font-size: 10.5px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: rgba(255,255,255,0.84); margin-bottom: 2px; text-shadow: 0 1px 4px rgba(0,0,0,0.85);">
                                         DPP Masa Bakti 2026–2030
                                     </div>
-                                    <div id="bm_live_preview_judul" class="text-white fw-bold" style="font-size: 21px; line-height: 1.25; text-shadow: 0 2px 10px rgba(0,0,0,0.9), 0 1px 4px rgba(0,0,0,0.9);">
+                                    <div id="bm_live_preview_judul" class="text-white" style="font-size: 14.5px; line-height: 1.3; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,0.9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                                         Dewan Pengurus Provinsi INKINDO DKI Jakarta
                                     </div>
+                                </div>
+                                <div class="position-absolute d-flex align-items-center gap-1" style="bottom: 12px; right: 14px; z-index: 3; pointer-events: none;">
+                                    <span class="rounded-pill bg-white" style="width: 18px; height: 6px; display: inline-block;"></span>
+                                    <span class="rounded-circle" style="width: 6px; height: 6px; background: rgba(255,255,255,0.5); display: inline-block;"></span>
+                                    <span class="rounded-circle" style="width: 6px; height: 6px; background: rgba(255,255,255,0.5); display: inline-block;"></span>
                                 </div>
                             </div>
                             <small class="text-muted d-block mt-2" style="font-size: 11.5px;">
