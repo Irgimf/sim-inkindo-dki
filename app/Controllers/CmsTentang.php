@@ -63,6 +63,23 @@ class CmsTentang extends BaseController
                 $activeCountByUnit[$slug] = ($activeCountByUnit[$slug] ?? 0) + 1;
             }
         }
+        foreach ($membersByUnit as $s => &$unitMemberList) {
+            usort($unitMemberList, static function (array $a, array $b) use ($groupMap): int {
+                $ga = $groupMap[(int) ($a['group_id'] ?? 0)] ?? null;
+                $gb = $groupMap[(int) ($b['group_id'] ?? 0)] ?? null;
+                $cmpGroup = ((int) ($ga['urutan'] ?? 9999)) <=> ((int) ($gb['urutan'] ?? 9999));
+                if ($cmpGroup !== 0) {
+                    return $cmpGroup;
+                }
+                $cmpGroupId = ((int) ($a['group_id'] ?? 0)) <=> ((int) ($b['group_id'] ?? 0));
+                if ($cmpGroupId !== 0) {
+                    return $cmpGroupId;
+                }
+                $cmpUrutan = ((int) ($a['urutan'] ?? 0)) <=> ((int) ($b['urutan'] ?? 0));
+                return $cmpUrutan !== 0 ? $cmpUrutan : (((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0)));
+            });
+        }
+        unset($unitMemberList);
 
         $activeTab = trim((string) $this->request->getGet('tab'));
         if (!in_array($activeTab, ['profil', 'struktur'], true)) {
@@ -211,6 +228,8 @@ class CmsTentang extends BaseController
 
         $groupId      = (int) $this->request->getPost('group_id');
         $unitSlug     = trim((string) $this->request->getPost('unit_slug')) ?: 'dpph';
+        $parentName   = trim((string) $this->request->getPost('parent_name'));
+        $subName      = trim((string) $this->request->getPost('sub_name'));
         $namaKelompok = trim((string) $this->request->getPost('nama_kelompok'));
         $kodeBadge    = trim((string) $this->request->getPost('kode_badge'));
         $tipeTampilan = trim((string) $this->request->getPost('tipe_tampilan'));
@@ -219,13 +238,31 @@ class CmsTentang extends BaseController
         $urutan       = max(1, (int) ($this->request->getPost('urutan') ?: 1));
         $isActive     = $this->request->getPost('is_active') !== null ? (int) $this->request->getPost('is_active') : 1;
 
+        if ($parentName !== '') {
+            $namaKelompok = $subName !== '' ? ($parentName . ' — ' . $subName) : $parentName;
+        }
+
         if (!in_array($tipeTampilan, ['leader', 'officers', 'bidang', 'badan'], true)) {
-            $tipeTampilan = ($unitSlug === 'badan') ? 'badan' : 'officers';
+            $tipeTampilan = 'officers';
         }
 
         if ($namaKelompok === '') {
-            session()->setFlashdata('error', 'Nama kelompok / bidang / badan wajib diisi.');
+            session()->setFlashdata('error', 'Nama kelompok / sub-judul wajib diisi.');
             return redirect()->to('/cms/tentang?tab=struktur&unit=' . urlencode($unitSlug));
+        }
+
+        // Pastikan induk yang sama hanya punya 1 badge pada sub-judul pertama (contoh: BSAP)
+        if ($subName !== '' && $parentName !== '' && $groupId === 0) {
+            $siblings = $this->groupModel
+                ->where('unit_slug', $unitSlug)
+                ->like('nama_kelompok', $parentName . ' — ', 'after')
+                ->findAll();
+            if (!empty($siblings)) {
+                $kodeBadge = '';
+                if ($sectionLabel === '' && !empty($siblings[0]['section_label'])) {
+                    $sectionLabel = (string) $siblings[0]['section_label'];
+                }
+            }
         }
 
         $payload = [
@@ -241,13 +278,62 @@ class CmsTentang extends BaseController
 
         if ($groupId > 0 && ($existing = $this->groupModel->find($groupId))) {
             $this->groupModel->update($groupId, $payload);
-            session()->setFlashdata('pesan', 'Kelompok / Bidang "' . $namaKelompok . '" berhasil diperbarui.');
+            session()->setFlashdata('pesan', 'Sub-bagian "' . ($subName !== '' ? $subName : $namaKelompok) . '" berhasil diperbarui.');
             $unitSlug = (string) ($existing['unit_slug'] ?? $unitSlug);
         } else {
             $this->groupModel->insert($payload);
-            session()->setFlashdata('pesan', 'Kelompok / Bidang "' . $namaKelompok . '" berhasil ditambahkan.');
+            session()->setFlashdata('pesan', 'Sub-bagian "' . ($subName !== '' ? $subName : $namaKelompok) . '" berhasil ditambahkan.');
         }
 
+        return redirect()->to('/cms/tentang?tab=struktur&unit=' . urlencode($unitSlug));
+    }
+
+    public function saveParentGroup()
+    {
+        if ($redir = $this->ensureAdmin()) {
+            return $redir;
+        }
+
+        $unitSlug      = trim((string) $this->request->getPost('unit_slug')) ?: 'dpph';
+        $oldParentName = trim((string) $this->request->getPost('old_parent_name'));
+        $newParentName = trim((string) $this->request->getPost('new_parent_name'));
+        $kodeBadge     = trim((string) $this->request->getPost('kode_badge'));
+        $sectionLabel  = trim((string) $this->request->getPost('section_label'));
+
+        if ($oldParentName === '' || $newParentName === '') {
+            session()->setFlashdata('error', 'Nama induk kelompok wajib diisi.');
+            return redirect()->to('/cms/tentang?tab=struktur&unit=' . urlencode($unitSlug));
+        }
+
+        $allGroups = $this->groupModel
+            ->where('unit_slug', $unitSlug)
+            ->orderBy('urutan', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->findAll();
+
+        $matched = [];
+        foreach ($allGroups as $g) {
+            $name = trim((string) ($g['nama_kelompok'] ?? ''));
+            if ($name === $oldParentName || str_starts_with($name, $oldParentName . ' — ')) {
+                $matched[] = $g;
+            }
+        }
+
+        foreach ($matched as $idx => $g) {
+            $name = trim((string) ($g['nama_kelompok'] ?? ''));
+            $newName = $newParentName;
+            if (str_starts_with($name, $oldParentName . ' — ')) {
+                $suffix = substr($name, strlen($oldParentName . ' — '));
+                $newName = $newParentName . ' — ' . $suffix;
+            }
+            $this->groupModel->update((int) $g['id'], [
+                'nama_kelompok' => $newName,
+                'kode_badge'    => ($idx === 0 && $kodeBadge !== '') ? $kodeBadge : null,
+                'section_label' => $sectionLabel !== '' ? $sectionLabel : null,
+            ]);
+        }
+
+        session()->setFlashdata('pesan', 'Induk "' . $newParentName . '" beserta sub-judulnya berhasil diperbarui (' . count($matched) . ' item).');
         return redirect()->to('/cms/tentang?tab=struktur&unit=' . urlencode($unitSlug));
     }
 
@@ -281,7 +367,6 @@ class CmsTentang extends BaseController
         $nama       = trim((string) $this->request->getPost('nama'));
         $badge      = trim((string) $this->request->getPost('keterangan_badge'));
         $urutan     = (int) $this->request->getPost('urutan');
-        $isHigh     = $this->request->getPost('is_highlight') ? 1 : 0;
         $isActive   = $this->request->getPost('is_active') !== null ? (int) $this->request->getPost('is_active') : 1;
 
         if ($jabatan === '' || $nama === '') {
@@ -289,7 +374,7 @@ class CmsTentang extends BaseController
             return redirect()->to('/cms/tentang?tab=struktur&unit=' . urlencode($unitSlug));
         }
 
-        // Ensure valid group exists for this unit; auto-create default group for empty sub-units (e.g. DPPL, Komite, Setprov).
+        // Ensure valid group exists for this unit; auto-create default group for empty sub-units (e.g. DPPL, Komite).
         $validGroup = null;
         if ($groupId > 0) {
             $validGroup = $this->groupModel->where('id', $groupId)->where('unit_slug', $unitSlug)->first();
@@ -304,7 +389,7 @@ class CmsTentang extends BaseController
                 'unit_slug'     => $unitSlug,
                 'nama_kelompok' => 'Daftar Pengurus ' . $unitLabel,
                 'kode_badge'    => null,
-                'tipe_tampilan' => ($unitSlug === 'badan') ? 'badan' : 'officers',
+                'tipe_tampilan' => 'officers',
                 'section_label' => null,
                 'is_full_width' => 0,
                 'urutan'        => 1,
@@ -326,7 +411,7 @@ class CmsTentang extends BaseController
             'jabatan'          => $jabatan,
             'nama'             => $nama,
             'keterangan_badge' => $badge !== '' ? $badge : null,
-            'is_highlight'     => $isHigh,
+            'is_highlight'     => 0,
             'urutan'           => $urutan,
             'is_active'        => $isActive ? 1 : 0,
         ]);
@@ -383,7 +468,7 @@ class CmsTentang extends BaseController
                 'nama'             => $nama,
                 'keterangan_badge' => $badge !== '' ? $badge : null,
                 'urutan'           => $urutan,
-                'is_highlight'     => !empty($data['is_highlight']) ? 1 : 0,
+                'is_highlight'     => 0,
                 'is_active'        => !empty($data['is_active']) ? 1 : 0,
             ]);
             $updated++;

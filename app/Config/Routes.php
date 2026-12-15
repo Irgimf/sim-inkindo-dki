@@ -103,6 +103,7 @@ $routes->group('cms', ['filter' => 'role:admin'], static function ($routes) {
     $routes->post('tentang/profile/save', 'CmsTentang::saveProfile');
     $routes->post('tentang/unit/save', 'CmsTentang::saveUnit');
     $routes->post('tentang/group/save', 'CmsTentang::saveGroup');
+    $routes->post('tentang/group/saveParent', 'CmsTentang::saveParentGroup');
     $routes->post('tentang/group/delete/(:num)', 'CmsTentang::deleteGroup/$1');
     $routes->post('tentang/member/add', 'CmsTentang::addMember');
     $routes->post('tentang/member/updateTable', 'CmsTentang::updateMembersTable');

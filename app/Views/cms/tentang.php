@@ -125,10 +125,6 @@
         border-color: var(--inkindo-blue);
         box-shadow: 0 0 0 0.15rem rgba(10, 100, 164, 0.14);
     }
-    .crud-row-highlighted {
-        background-color: #eff6ff !important;
-        box-shadow: inset 4px 0 0 #0a64a4;
-    }
     .crud-row-inactive {
         background-color: #f8fafc !important;
         opacity: 0.65;
@@ -173,7 +169,7 @@
             <i class="bi bi-info-square-fill me-2"></i>Admin CMS — Tentang Kami
         </h4>
         <p class="text-muted small mb-0">
-            Kelola konten halaman <strong>Tentang Kami</strong> pada <code>inkindo-dki-web</code> (Profil Organisasi: Hero, Sejarah, Visi &amp; Misi, Gambar, Kode Etik serta Struktur Organisasi 7 Sub-Unit).
+            Kelola konten halaman <strong>Tentang Kami</strong> pada <code>inkindo-dki-web</code> (Profil Organisasi serta Struktur Organisasi Masa Bakti 2026 - 2030).
         </p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
@@ -208,7 +204,7 @@
     </a>
     <a href="/cms/tentang?tab=struktur&unit=<?= esc($activeUnit); ?>"
        class="cms-tentang-tab-btn text-decoration-none <?= $activeTab === 'struktur' ? 'active' : ''; ?>">
-        <i class="bi bi-diagram-3-fill me-2"></i>2. Struktur Organisasi (DPPH, DPPL, Badan, Komite, DKP, DPOP, Setprov)
+        <i class="bi bi-diagram-3-fill me-2"></i>2. Struktur Organisasi (DPPH, DKP, DPOP, DPPL, Badan Badan, Komite)
     </a>
 </div>
 
@@ -426,13 +422,13 @@
 </form>
 
 <?php else: ?>
-<!-- ================= TAB 2: STRUKTUR ORGANISASI (7 SUB-UNIT + CRUD TABEL) ================= -->
+<!-- ================= TAB 2: STRUKTUR ORGANISASI (6 BAGIAN + DAFTAR VERTIKAL SEDERHANA) ================= -->
 
-<!-- Selector 7 Sub-Unit -->
+<!-- Selector Bagian Struktur Organisasi -->
 <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
     <div class="card-body p-3 px-4">
         <div class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.5px;">
-            <i class="bi bi-diagram-3 me-1 text-primary"></i> Pilih Sub-Unit Struktur Organisasi:
+            <i class="bi bi-diagram-3 me-1 text-primary"></i> Pilih Bagian Struktur Organisasi:
         </div>
         <div class="d-flex flex-wrap gap-2">
             <?php foreach ($units as $u): ?>
@@ -482,7 +478,7 @@
                     <input type="text" name="deskripsi" class="form-control form-control-sm" value="<?= esc($currentUnitObj['deskripsi'] ?? ''); ?>">
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-semibold small text-dark">Teks Pengantar / Kotak Penjelasan (Opsional, seperti pada DKP &amp; DPOP)</label>
+                    <label class="form-label fw-semibold small text-dark">Teks Pengantar / Kotak Penjelasan (Opsional)</label>
                     <textarea name="intro_text" rows="2" class="form-control form-control-sm" placeholder="Kosongkan jika tidak perlu kotak pengantar..."><?= esc($currentUnitObj['intro_text'] ?? ''); ?></textarea>
                 </div>
                 <div class="col-12 text-end">
@@ -495,56 +491,213 @@
     </div>
 </div>
 
-<!-- Kelompok / Bidang / Badan dalam Sub-Unit -->
+<!-- Kotak & Sub-Bagian dalam Unit -->
 <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <div>
                 <h6 class="fw-bold mb-0 text-dark">
-                    <i class="bi bi-folder2-open text-primary me-2"></i>Kelompok / Bidang / Badan di <?= esc($currentUnitObj['nama']); ?>
+                    <i class="bi bi-folder2-open text-primary me-2"></i>Wadah Kotak &amp; Sub-Bagian di <?= esc($currentUnitObj['nama']); ?>
                 </h6>
-                <small class="text-muted">Digunakan untuk mengelompokkan pengurus (misalnya Pimpinan Harian, Bidang 1–12, Badan I–V, atau grup baru untuk DPPL/Komite/Setprov).</small>
+                <small class="text-muted">Sub-bagian dengan <strong>Nama Kotak Tampilan</strong> yang sama akan otomatis digabung menjadi <strong>1 kotak</strong> di website publik.</small>
             </div>
             <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="openGroupModal()">
-                <i class="bi bi-plus-circle me-1"></i> Tambah Kelompok / Bidang / Badan
+                <i class="bi bi-plus-circle me-1"></i> Tambah Sub-Bagian
             </button>
         </div>
 
         <?php if (empty($unitGroups)): ?>
             <div class="text-muted small fst-italic">
-                Belum ada kelompok khusus pada sub-unit ini. Anda tetap dapat langsung klik <strong>+ Tambah Orang</strong> di bawah—sistem akan otomatis membuatkan kelompok default.
+                Belum ada sub-bagian khusus pada unit ini. Anda tetap dapat langsung klik <strong>+ Tambah Orang</strong> di bawah—sistem akan otomatis membuatkan kelompok default.
             </div>
         <?php else: ?>
-            <div class="d-flex flex-wrap gap-2">
-                <?php foreach ($unitGroups as $grp): ?>
+            <?php
+                $groupedBoxes = [];
+                $structuredGroups = [];
+                $parentIndexMap = [];
+                foreach ($unitGroups as $grp) {
+                    $boxKey = trim((string) ($grp['section_label'] ?? ''));
+                    $boxTitle = $boxKey !== '' ? $boxKey : 'Tanpa Judul Kotak';
+                    $groupedBoxes[$boxTitle][] = $grp;
+
+                    $rawName = trim((string) ($grp['nama_kelompok'] ?? ''));
+                    if (strpos($rawName, ' — ') !== false) {
+                        [$pTitle, $cTitle] = array_map('trim', explode(' — ', $rawName, 2));
+                        if (!isset($parentIndexMap[$pTitle])) {
+                            $parentIndexMap[$pTitle] = count($structuredGroups);
+                            $structuredGroups[] = [
+                                'is_parent_block' => true,
+                                'parent_name'     => $pTitle,
+                                'kode_badge'      => trim((string) ($grp['kode_badge'] ?? '')),
+                                'section_label'   => $boxKey,
+                                'box_title'       => $boxTitle,
+                                'children'        => [],
+                            ];
+                        }
+                        $pIdx = $parentIndexMap[$pTitle];
+                        if ($structuredGroups[$pIdx]['kode_badge'] === '' && !empty($grp['kode_badge'])) {
+                            $structuredGroups[$pIdx]['kode_badge'] = trim((string) $grp['kode_badge']);
+                        }
+                        $structuredGroups[$pIdx]['children'][] = [
+                            'sub_name' => $cTitle,
+                            'group'    => $grp,
+                        ];
+                    } else {
+                        $structuredGroups[] = [
+                            'is_parent_block' => false,
+                            'box_title'       => $boxTitle,
+                            'group'           => $grp,
+                        ];
+                    }
+                }
+
+                $renderGroupOptions = static function (int $selectedId = 0) use ($structuredGroups): void {
+                    foreach ($structuredGroups as $node) {
+                        if (!empty($node['is_parent_block'])) {
+                            echo '<optgroup label="' . esc($node['parent_name']) . '">';
+                            foreach ($node['children'] as $ch) {
+                                $cg = $ch['group'];
+                                $cgId = (int) $cg['id'];
+                                $sel = ($cgId === $selectedId) ? ' selected' : '';
+                                echo '<option value="' . $cgId . '"' . $sel . '>' . esc($ch['sub_name']) . '</option>';
+                            }
+                            echo '</optgroup>';
+                        } else {
+                            $g = $node['group'];
+                            $gId = (int) $g['id'];
+                            $sel = ($gId === $selectedId) ? ' selected' : '';
+                            echo '<option value="' . $gId . '"' . $sel . '>' . esc($g['nama_kelompok']) . '</option>';
+                        }
+                    }
+                };
+            ?>
+            <div class="d-flex flex-column gap-3">
+                <?php foreach ($groupedBoxes as $boxTitle => $boxGroups): ?>
                     <?php
-                        $grpJson = htmlspecialchars(json_encode([
-                            'id'            => (int) $grp['id'],
-                            'unit_slug'     => (string) $grp['unit_slug'],
-                            'nama_kelompok' => (string) $grp['nama_kelompok'],
-                            'kode_badge'    => (string) ($grp['kode_badge'] ?? ''),
-                            'tipe_tampilan' => (string) ($grp['tipe_tampilan'] ?? 'officers'),
-                            'section_label' => (string) ($grp['section_label'] ?? ''),
-                            'is_full_width' => (int) ($grp['is_full_width'] ?? 0),
-                            'urutan'        => (int) ($grp['urutan'] ?? 1),
-                            'is_active'     => (int) ($grp['is_active'] ?? 1),
-                        ]), ENT_QUOTES, 'UTF-8');
+                        $boxNodes = array_values(array_filter($structuredGroups, static fn ($n) => $n['box_title'] === $boxTitle));
                     ?>
-                    <div class="group-chip">
-                        <?php if (!empty($grp['kode_badge'])): ?>
-                            <span class="badge bg-primary rounded-pill"><?= esc($grp['kode_badge']); ?></span>
-                        <?php endif; ?>
-                        <span class="fw-semibold text-dark"><?= esc($grp['nama_kelompok']); ?></span>
-                        <span class="text-muted" style="font-size: 11px;">(<?= esc($grp['tipe_tampilan']); ?>)</span>
-                        <button type="button" class="btn btn-sm btn-link text-warning p-0 ms-1" onclick='openGroupModal(<?= $grpJson; ?>)' title="Edit Kelompok">
-                            <i class="bi bi-pencil-square"></i>
-                        </button>
-                        <a href="/cms/tentang/group/delete/<?= (int) $grp['id']; ?>"
-                           class="text-danger ms-1"
-                           onclick="return confirm('Hapus kelompok \"<?= esc($grp['nama_kelompok']); ?>\" beserta seluruh pengurus di dalamnya?');"
-                           title="Hapus Kelompok">
-                            <i class="bi bi-x-circle"></i>
-                        </a>
+                    <div class="border rounded-3 p-3" style="background: #f8fafc;">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small text-primary">
+                                <i class="bi bi-window-stack me-1"></i><?= esc($boxTitle); ?>
+                            </span>
+                            <span class="badge bg-white text-secondary border rounded-pill"><?= count($boxGroups); ?> sub-bagian</span>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <?php
+                                $plainNodes = array_values(array_filter($boxNodes, static fn ($n) => empty($n['is_parent_block'])));
+                                $parentNodes = array_values(array_filter($boxNodes, static fn ($n) => !empty($n['is_parent_block'])));
+                            ?>
+                            <?php foreach ($parentNodes as $pNode): ?>
+                                <?php
+                                    $parentJson = htmlspecialchars(json_encode([
+                                        'parent_name'   => $pNode['parent_name'],
+                                        'kode_badge'    => $pNode['kode_badge'],
+                                        'section_label' => $pNode['section_label'],
+                                    ]), ENT_QUOTES, 'UTF-8');
+                                    $addSubJson = htmlspecialchars(json_encode([
+                                        'id'            => 0,
+                                        'parent_name'   => $pNode['parent_name'],
+                                        'sub_name'      => '',
+                                        'kode_badge'    => '',
+                                        'section_label' => $pNode['section_label'],
+                                        'urutan'        => count($unitGroups) + 1,
+                                        'is_active'     => 1,
+                                        'is_sub_mode'   => true,
+                                    ]), ENT_QUOTES, 'UTF-8');
+                                ?>
+                                <div class="bg-white border rounded-3 p-3">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 mb-2 border-bottom">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <?php if ($pNode['kode_badge'] !== ''): ?>
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"><?= esc($pNode['kode_badge']); ?></span>
+                                            <?php endif; ?>
+                                            <span class="fw-bold text-dark small"><?= esc($pNode['parent_name']); ?></span>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 11.5px;" onclick='openParentGroupModal(<?= $parentJson; ?>)'>
+                                                <i class="bi bi-pencil-square me-1"></i>Edit Induk
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 11.5px;" onclick='openGroupModal(<?= $addSubJson; ?>)'>
+                                                <i class="bi bi-plus-circle me-1"></i>Tambah Sub-Judul
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2 ps-2">
+                                        <?php foreach ($pNode['children'] as $ch): ?>
+                                            <?php
+                                                $grp = $ch['group'];
+                                                $grpJson = htmlspecialchars(json_encode([
+                                                    'id'            => (int) $grp['id'],
+                                                    'unit_slug'     => (string) $grp['unit_slug'],
+                                                    'nama_kelompok' => (string) $grp['nama_kelompok'],
+                                                    'parent_name'   => $pNode['parent_name'],
+                                                    'sub_name'      => $ch['sub_name'],
+                                                    'kode_badge'    => (string) ($grp['kode_badge'] ?? ''),
+                                                    'tipe_tampilan' => (string) ($grp['tipe_tampilan'] ?? 'officers'),
+                                                    'section_label' => (string) ($grp['section_label'] ?? ''),
+                                                    'is_full_width' => (int) ($grp['is_full_width'] ?? 0),
+                                                    'urutan'        => (int) ($grp['urutan'] ?? 1),
+                                                    'is_active'     => (int) ($grp['is_active'] ?? 1),
+                                                    'is_sub_mode'   => true,
+                                                ]), ENT_QUOTES, 'UTF-8');
+                                            ?>
+                                            <div class="group-chip">
+                                                <span class="fw-semibold text-dark"><?= esc($ch['sub_name']); ?></span>
+                                                <button type="button" class="btn btn-sm btn-link text-warning p-0 ms-1" onclick='openGroupModal(<?= $grpJson; ?>)' title="Edit Sub-Judul">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+                                                <a href="/cms/tentang/group/delete/<?= (int) $grp['id']; ?>"
+                                                   class="text-danger ms-1"
+                                                   onclick="return confirm('Hapus sub-judul \"<?= esc($ch['sub_name']); ?>\" beserta seluruh pengurus di dalamnya?');"
+                                                   title="Hapus Sub-Judul">
+                                                    <i class="bi bi-x-circle"></i>
+                                                </a>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+
+                            <?php if (!empty($plainNodes)): ?>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <?php foreach ($plainNodes as $pNode): ?>
+                                        <?php
+                                            $grp = $pNode['group'];
+                                            $grpJson = htmlspecialchars(json_encode([
+                                                'id'            => (int) $grp['id'],
+                                                'unit_slug'     => (string) $grp['unit_slug'],
+                                                'nama_kelompok' => (string) $grp['nama_kelompok'],
+                                                'parent_name'   => (string) $grp['nama_kelompok'],
+                                                'sub_name'      => '',
+                                                'kode_badge'    => (string) ($grp['kode_badge'] ?? ''),
+                                                'tipe_tampilan' => (string) ($grp['tipe_tampilan'] ?? 'officers'),
+                                                'section_label' => (string) ($grp['section_label'] ?? ''),
+                                                'is_full_width' => (int) ($grp['is_full_width'] ?? 0),
+                                                'urutan'        => (int) ($grp['urutan'] ?? 1),
+                                                'is_active'     => (int) ($grp['is_active'] ?? 1),
+                                                'is_sub_mode'   => false,
+                                            ]), ENT_QUOTES, 'UTF-8');
+                                        ?>
+                                        <div class="group-chip">
+                                            <?php if (!empty($grp['kode_badge']) && !str_starts_with(trim((string) $grp['nama_kelompok']), trim((string) $grp['kode_badge']))): ?>
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"><?= esc($grp['kode_badge']); ?></span>
+                                            <?php endif; ?>
+                                            <span class="fw-semibold text-dark"><?= esc($grp['nama_kelompok']); ?></span>
+                                            <button type="button" class="btn btn-sm btn-link text-warning p-0 ms-1" onclick='openGroupModal(<?= $grpJson; ?>)' title="Edit Sub-Bagian">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                            <a href="/cms/tentang/group/delete/<?= (int) $grp['id']; ?>"
+                                               class="text-danger ms-1"
+                                               onclick="return confirm('Hapus sub-bagian \"<?= esc($grp['nama_kelompok']); ?>\" beserta seluruh pengurus di dalamnya?');"
+                                               title="Hapus Sub-Bagian">
+                                                <i class="bi bi-x-circle"></i>
+                                            </a>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -561,7 +714,7 @@
                     <i class="bi bi-table text-primary me-2"></i>Tabel CRUD Pengurus &amp; Jabatan — <?= esc($currentUnitObj['nama']); ?>
                 </h5>
                 <p class="text-muted small mb-0">
-                    Tambah orang baru, hapus orang dari baris tabel, atau edit langsung <strong>teks jabatan</strong>, <strong>nama pengurus</strong>, dan urutan lalu klik <strong>Simpan Perubahan Tabel</strong>.
+                    Tambah pengurus baru, hapus baris, atau edit langsung <strong>jabatan</strong>, <strong>nama</strong>, <strong>asal PT</strong>, dan urutan lalu klik <strong>Simpan Perubahan Tabel</strong>.
                 </p>
             </div>
             <div class="d-flex gap-2 flex-wrap">
@@ -593,15 +746,13 @@
                 <div class="col-md-5">
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light"><i class="bi bi-search text-muted"></i></span>
-                        <input type="text" id="crudSearchInput" class="form-control" placeholder="Cari nama pengurus atau teks jabatan...">
+                        <input type="text" id="crudSearchInput" class="form-control" placeholder="Cari nama pengurus, jabatan, atau PT...">
                     </div>
                 </div>
                 <div class="col-md-4">
                     <select id="crudGroupFilter" class="form-select form-select-sm">
                         <option value="">Semua Kelompok / Bidang / Badan</option>
-                        <?php foreach ($unitGroups as $grp): ?>
-                            <option value="<?= (int) $grp['id']; ?>"><?= esc($grp['nama_kelompok']); ?></option>
-                        <?php endforeach; ?>
+                        <?php $renderGroupOptions(0); ?>
                     </select>
                 </div>
                 <div class="col-md-3 text-md-end small text-muted align-self-center">
@@ -611,7 +762,6 @@
 
             <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 small">
                 <div class="d-flex flex-wrap gap-3 align-items-center">
-                    <span><span class="badge bg-primary-subtle text-primary border border-primary-subtle me-1">Sorot</span> Memberi sorotan kartu biru pada website publik <code>tentang.html</code></span>
                     <span><span class="badge bg-success-subtle text-success border border-success-subtle me-1">Aktif</span> Menampilkan pengurus di website publik (hilangkan centang untuk sembunyikan sementara)</span>
                 </div>
                 <span class="text-muted fst-italic">Setelah mengubah isi tabel atau centang, klik <strong>Simpan Perubahan Tabel</strong>.</span>
@@ -621,27 +771,37 @@
 <?= csrf_field() ?>
                 <input type="hidden" name="unit_slug" value="<?= esc($activeUnit); ?>">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" style="min-width: 860px;">
+                    <table class="table table-hover align-middle mb-0" style="min-width: 820px;">
                         <thead class="table-light">
                             <tr>
                                 <th style="width: 78px;">Urut</th>
                                 <th style="width: 220px;">Kelompok / Bidang</th>
-                                <th style="width: 240px;">Teks Jabatan (Editable)</th>
-                                <th>Nama Pengurus (Editable)</th>
-                                <th style="width: 175px;" class="text-center">Opsi Tampil</th>
+                                <th style="width: 240px;">Jabatan</th>
+                                <th>Nama Pengurus &amp; Asal PT</th>
+                                <th style="width: 100px;" class="text-center">Status</th>
                                 <th style="width: 90px;" class="text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="crudMembersTbody">
+                            <?php $lastSectionHeader = null; ?>
                             <?php foreach ($unitMembers as $m): ?>
                                 <?php
                                     $mId = (int) $m['id'];
                                     $mGroupId = (int) ($m['group_id'] ?? 0);
+                                    $mSection = trim((string) ($groupMap[$mGroupId]['section_label'] ?? ''));
+                                    $mSectionDisplay = $mSection !== '' ? $mSection : 'Tanpa Judul Kotak';
                                     $mActive = (int) ($m['is_active'] ?? 1) === 1;
-                                    $mHighlight = (int) ($m['is_highlight'] ?? 0) === 1;
-                                    $searchKey = strtolower(trim(($m['jabatan'] ?? '') . ' ' . ($m['nama'] ?? '') . ' ' . ($groupMap[$mGroupId]['nama_kelompok'] ?? '')));
-                                    $rowStateClass = !$mActive ? 'crud-row-inactive' : ($mHighlight ? 'crud-row-highlighted' : '');
+                                    $searchKey = strtolower(trim(($m['jabatan'] ?? '') . ' ' . ($m['nama'] ?? '') . ' ' . ($m['keterangan_badge'] ?? '') . ' ' . ($groupMap[$mGroupId]['nama_kelompok'] ?? '') . ' ' . $mSectionDisplay));
+                                    $rowStateClass = !$mActive ? 'crud-row-inactive' : '';
                                 ?>
+                                <?php if ($mSectionDisplay !== $lastSectionHeader): ?>
+                                    <?php $lastSectionHeader = $mSectionDisplay; ?>
+                                    <tr class="crud-section-divider" style="background: #eef4fb;">
+                                        <td colspan="6" class="py-2 px-3 fw-bold small text-primary">
+                                            <i class="bi bi-window-stack me-1"></i>Kotak Tampilan: <?= esc($mSectionDisplay); ?>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
                                 <tr class="crud-member-row <?= $rowStateClass; ?>"
                                     data-group-id="<?= $mGroupId; ?>"
                                     data-search="<?= esc($searchKey); ?>">
@@ -654,13 +814,8 @@
                                     </td>
                                     <td>
                                         <select name="members[<?= $mId; ?>][group_id]" class="form-select form-select-sm crud-table-input">
-                                            <?php foreach ($unitGroups as $grp): ?>
-                                                <option value="<?= (int) $grp['id']; ?>" <?= ((int) $grp['id'] === $mGroupId) ? 'selected' : ''; ?>>
-                                                    <?= esc($grp['nama_kelompok']); ?>
-                                                </option>
-                                            <?php endforeach; ?>
+                                            <?php $renderGroupOptions($mGroupId); ?>
                                         </select>
-                                        <input type="hidden" name="members[<?= $mId; ?>][keterangan_badge]" value="<?= esc($m['keterangan_badge'] ?? ''); ?>">
                                     </td>
                                     <td>
                                         <input type="text"
@@ -674,16 +829,18 @@
                                         <input type="text"
                                                name="members[<?= $mId; ?>][nama]"
                                                value="<?= esc($m['nama']); ?>"
-                                               class="form-control form-control-sm crud-table-input"
+                                               class="form-control form-control-sm fw-semibold crud-table-input mb-1"
                                                placeholder="Nama lengkap & gelar..."
                                                required>
+                                        <input type="text"
+                                               name="members[<?= $mId; ?>][keterangan_badge]"
+                                               value="<?= esc($m['keterangan_badge'] ?? ''); ?>"
+                                               class="form-control form-control-sm crud-table-input text-muted"
+                                               style="font-size: 12px;"
+                                               placeholder="Asal Perusahaan / PT (opsional)">
                                     </td>
                                     <td>
-                                        <div class="d-flex justify-content-center gap-3">
-                                            <div class="form-check mb-0" title="Sorot kartu dengan aksen biru di website publik">
-                                                <input class="form-check-input chk-sorot" type="checkbox" name="members[<?= $mId; ?>][is_highlight]" value="1" id="hl_<?= $mId; ?>" <?= $mHighlight ? 'checked' : ''; ?>>
-                                                <label class="form-check-label small" for="hl_<?= $mId; ?>">Sorot</label>
-                                            </div>
+                                        <div class="d-flex justify-content-center">
                                             <div class="form-check mb-0" title="Tampilkan atau sembunyikan sementara di website publik">
                                                 <input class="form-check-input chk-aktif" type="checkbox" name="members[<?= $mId; ?>][is_active]" value="1" id="act_<?= $mId; ?>" <?= $mActive ? 'checked' : ''; ?>>
                                                 <label class="form-check-label small" for="act_<?= $mId; ?>">Aktif</label>
@@ -739,9 +896,15 @@
                     <label class="form-label fw-semibold small text-dark mb-1">Kelompok / Bidang / Badan</label>
                     <?php if (!empty($unitGroups)): ?>
                         <select name="group_id" class="form-select">
-                            <?php foreach ($unitGroups as $grp): ?>
-                                <option value="<?= (int) $grp['id']; ?>"><?= esc($grp['nama_kelompok']); ?></option>
-                            <?php endforeach; ?>
+                            <?php
+                                if (!empty($structuredGroups)) {
+                                    $renderGroupOptions(0);
+                                } else {
+                                    foreach ($unitGroups as $grp) {
+                                        echo '<option value="' . (int) $grp['id'] . '">' . esc($grp['nama_kelompok']) . '</option>';
+                                    }
+                                }
+                            ?>
                         </select>
                     <?php else: ?>
                         <input type="hidden" name="group_id" value="0">
@@ -768,16 +931,12 @@
                         <small class="text-muted" style="font-size: 11px;">0 = otomatis akhir</small>
                     </div>
                     <div class="col-8">
-                        <label class="form-label fw-semibold small text-dark mb-1">Badge Keterangan (Opsional)</label>
-                        <input type="text" name="keterangan_badge" class="form-control" placeholder="Contoh: Pimpinan Harian">
+                        <label class="form-label fw-semibold small text-dark mb-1">Asal Perusahaan / PT (Opsional)</label>
+                        <input type="text" name="keterangan_badge" class="form-control" placeholder="Contoh: PT. Duta Cipta Mandiri Engineering Consultant">
                     </div>
                 </div>
 
                 <div class="d-flex gap-4 mt-3">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_highlight" value="1" id="add_hl">
-                        <label class="form-check-label small fw-semibold" for="add_hl">Sorot Kartu (Highlight)</label>
-                    </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="add_act" checked>
                         <label class="form-check-label small fw-semibold" for="add_act">Tampilkan (Aktif)</label>
@@ -813,40 +972,36 @@
                 <input type="hidden" name="unit_slug" value="<?= esc($activeUnit); ?>">
 
                 <div class="mb-3">
-                    <label class="form-label fw-semibold small text-dark mb-1">Nama Kelompok / Bidang / Badan <span class="text-danger">*</span></label>
-                    <input type="text" name="nama_kelompok" id="gm_nama_kelompok" class="form-control" placeholder="Contoh: 13) Bidang Baru atau Komite Tetap..." required>
+                    <label class="form-label fw-semibold small text-dark mb-1" id="gm_parent_label">Nama Kelompok / Induk <span class="text-danger">*</span></label>
+                    <input type="text" name="parent_name" id="gm_parent_name" class="form-control" placeholder="Contoh: Badan Advokasi dan Mediasi (BAM) atau 13. Bidang Baru" required>
                 </div>
 
+                <div class="mb-3" id="gm_sub_wrap">
+                    <label class="form-label fw-semibold small text-dark mb-1">Nama Sub-Judul (Opsional, seperti di BSAP)</label>
+                    <input type="text" name="sub_name" id="gm_sub_name" class="form-control" placeholder="Contoh: 1. Dewan Banding/Pengawas (kosongkan jika tidak bertingkat)">
+                </div>
+
+                <input type="hidden" name="tipe_tampilan" id="gm_tipe_tampilan" value="officers">
+                <input type="hidden" name="is_full_width" id="gm_is_full_width" value="0">
+
                 <div class="row g-3 mb-3">
-                    <div class="col-md-4">
+                    <div class="col-md-6" id="gm_badge_wrap">
                         <label class="form-label fw-semibold small text-dark mb-1">Kode / Nomor Badge</label>
-                        <input type="text" name="kode_badge" id="gm_kode_badge" class="form-control" placeholder="Cth: I, II, 1, 2">
+                        <input type="text" name="kode_badge" id="gm_kode_badge" class="form-control" placeholder="Cth: BSAP, BAM, K-1 (opsional)">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold small text-dark mb-1">Gaya Tampilan</label>
-                        <select name="tipe_tampilan" id="gm_tipe_tampilan" class="form-select">
-                            <option value="officers">Daftar Kartu (Officers)</option>
-                            <option value="leader">Kartu Ketua Utama (Leader)</option>
-                            <option value="bidang">Kartu Grid Bidang</option>
-                            <option value="badan">Kartu Badan-Badan</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold small text-dark mb-1">Urutan</label>
                         <input type="number" name="urutan" id="gm_urutan" class="form-control" value="<?= count($unitGroups) + 1; ?>" min="1">
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small text-dark mb-1">Judul Seksi Pengelompok (Opsional)</label>
-                    <input type="text" name="section_label" id="gm_section_label" class="form-control" placeholder="Contoh: Bidang Kerja DPPH (kosongkan jika tidak perlu)">
+                <div class="mb-3" id="gm_section_wrap">
+                    <label class="form-label fw-semibold small text-dark mb-1">Nama Kotak Tampilan (Opsional)</label>
+                    <input type="text" name="section_label" id="gm_section_label" class="form-control" placeholder="Contoh: 12 Bidang-Bidang (kosongkan jika tanpa judul kotak)">
+                    <small class="text-muted" style="font-size: 11px;">Sub-bagian dengan Nama Kotak yang sama digabung ke dalam 1 kotak di website publik.</small>
                 </div>
 
                 <div class="d-flex gap-4">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_full_width" value="1" id="gm_is_full_width">
-                        <label class="form-check-label small fw-semibold" for="gm_is_full_width">Lebar Penuh (khusus Kartu Badan)</label>
-                    </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="gm_is_active" checked>
                         <label class="form-check-label small fw-semibold" for="gm_is_active">Aktif</label>
@@ -857,6 +1012,50 @@
                 <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Batal</button>
                 <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" style="background-color: var(--inkindo-blue); border: none;">
                     <i class="bi bi-check2-circle me-1"></i> Simpan Kelompok
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================= MODAL EDIT INDUK KELOMPOK (MISAL BSAP) ================= -->
+<div class="modal fade" id="parentGroupModal" tabindex="-1" aria-labelledby="parentGroupModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="/cms/tentang/group/saveParent" method="post" class="modal-content border-0 shadow-lg modal-scrollable-form" style="border-radius: 16px;">
+<?= csrf_field() ?>
+            <div class="modal-header border-bottom px-4 py-3" style="background: #f8fafc;">
+                <div>
+                    <h5 class="modal-title fw-bold text-dark mb-0" id="parentGroupModalLabel">
+                        <i class="bi bi-pencil-square text-warning me-2"></i>Edit Induk Sub-Bagian
+                    </h5>
+                    <small class="text-muted">Mengubah nama induk dan badge untuk seluruh sub-judul di dalamnya.</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" name="unit_slug" value="<?= esc($activeUnit); ?>">
+                <input type="hidden" name="old_parent_name" id="pgm_old_parent_name" value="">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small text-dark mb-1">Nama Induk <span class="text-danger">*</span></label>
+                    <input type="text" name="new_parent_name" id="pgm_new_parent_name" class="form-control" required>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small text-dark mb-1">Kode Badge Induk</label>
+                        <input type="text" name="kode_badge" id="pgm_kode_badge" class="form-control" placeholder="Contoh: BSAP">
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold small text-dark mb-1">Nama Kotak Tampilan</label>
+                        <input type="text" name="section_label" id="pgm_section_label" class="form-control" placeholder="Contoh: Badan - Badan Kerja">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top px-4 py-3 bg-light">
+                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" style="background-color: var(--inkindo-blue); border: none;">
+                    <i class="bi bi-check2-circle me-1"></i> Simpan Induk
                 </button>
             </div>
         </form>
@@ -1145,15 +1344,42 @@
     }
 
     function openGroupModal(data = null) {
+        const isSubMode = !!(data && data.is_sub_mode);
+        const parentInput = document.getElementById('gm_parent_name');
+        const subInput = document.getElementById('gm_sub_name');
+        const badgeWrap = document.getElementById('gm_badge_wrap');
+        const sectionWrap = document.getElementById('gm_section_wrap');
+        const modalTitle = document.getElementById('groupModalLabel');
+
         document.getElementById('gm_group_id').value = data ? (data.id || 0) : 0;
-        document.getElementById('gm_nama_kelompok').value = data ? (data.nama_kelompok || '') : '';
+        parentInput.value = data ? (data.parent_name || data.nama_kelompok || '') : '';
+        subInput.value = data ? (data.sub_name || '') : '';
         document.getElementById('gm_kode_badge').value = data ? (data.kode_badge || '') : '';
-        document.getElementById('gm_tipe_tampilan').value = data ? (data.tipe_tampilan || 'officers') : '<?= ($activeUnit === "badan") ? "badan" : "officers"; ?>';
+        document.getElementById('gm_tipe_tampilan').value = 'officers';
         document.getElementById('gm_section_label').value = data ? (data.section_label || '') : '';
         document.getElementById('gm_urutan').value = data ? (data.urutan || 1) : <?= count($unitGroups) + 1; ?>;
-        document.getElementById('gm_is_full_width').checked = data ? (Number(data.is_full_width) === 1) : false;
+        document.getElementById('gm_is_full_width').value = '0';
         document.getElementById('gm_is_active').checked = data ? (Number(data.is_active) === 1) : true;
+
+        parentInput.readOnly = isSubMode;
+        parentInput.classList.toggle('bg-light', isSubMode);
+        subInput.required = isSubMode;
+        if (badgeWrap) badgeWrap.style.display = isSubMode ? 'none' : '';
+        if (sectionWrap) sectionWrap.style.display = isSubMode ? 'none' : '';
+        if (modalTitle) {
+            modalTitle.innerHTML = isSubMode
+                ? '<i class="bi bi-list-nested text-primary me-2"></i>' + ((data && data.id) ? 'Edit Sub-Judul' : 'Tambah Sub-Judul')
+                : '<i class="bi bi-folder-plus text-primary me-2"></i>Kelompok / Bidang / Badan';
+        }
         bootstrap.Modal.getOrCreateInstance(document.getElementById('groupModal')).show();
+    }
+
+    function openParentGroupModal(data) {
+        document.getElementById('pgm_old_parent_name').value = data ? (data.parent_name || '') : '';
+        document.getElementById('pgm_new_parent_name').value = data ? (data.parent_name || '') : '';
+        document.getElementById('pgm_kode_badge').value = data ? (data.kode_badge || '') : '';
+        document.getElementById('pgm_section_label').value = data ? (data.section_label || '') : '';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('parentGroupModal')).show();
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -1167,11 +1393,16 @@
             const grpVal = groupFilter ? groupFilter.value : '';
             let visible = 0;
 
+            document.querySelectorAll('.crud-section-divider').forEach((divRow) => {
+                divRow.style.display = (q === '' && grpVal === '') ? '' : 'none';
+            });
+
             rows.forEach((tr) => {
                 const rowGrp = tr.getAttribute('data-group-id') || '';
                 const jabatanInput = tr.querySelector('input[name*="[jabatan]"]');
                 const namaInput    = tr.querySelector('input[name*="[nama]"]');
-                const liveText = ((jabatanInput ? jabatanInput.value : '') + ' ' + (namaInput ? namaInput.value : '') + ' ' + (tr.getAttribute('data-search') || '')).toLowerCase();
+                const ptInput      = tr.querySelector('input[name*="[keterangan_badge]"]');
+                const liveText = ((jabatanInput ? jabatanInput.value : '') + ' ' + (namaInput ? namaInput.value : '') + ' ' + (ptInput ? ptInput.value : '') + ' ' + (tr.getAttribute('data-search') || '')).toLowerCase();
 
                 const matchGrp = !grpVal || rowGrp === grpVal;
                 const matchTxt = !q || liveText.includes(q);
@@ -1187,15 +1418,11 @@
         if (groupFilter) groupFilter.addEventListener('change', filterCrudTable);
 
         rows.forEach((tr) => {
-            const sorotCb = tr.querySelector('.chk-sorot');
             const aktifCb = tr.querySelector('.chk-aktif');
             const syncRowVisual = () => {
                 const isAct = aktifCb ? aktifCb.checked : true;
-                const isSor = sorotCb ? sorotCb.checked : false;
                 tr.classList.toggle('crud-row-inactive', !isAct);
-                tr.classList.toggle('crud-row-highlighted', isAct && isSor);
             };
-            if (sorotCb) sorotCb.addEventListener('change', syncRowVisual);
             if (aktifCb) aktifCb.addEventListener('change', syncRowVisual);
         });
     });
