@@ -38,6 +38,12 @@ $routes->group('perusahaan', ['filter' => 'role:admin,user'], static function ($
     $routes->get('edit/(:num)', 'Perusahaan::edit/$1');
     $routes->post('update/(:num)', 'Perusahaan::update/$1');
     $routes->post('delete/(:num)', 'Perusahaan::delete/$1');
+    $routes->post('experience/store/(:num)', 'Perusahaan::storeExperience/$1');
+    $routes->post('experience/update/(:num)', 'Perusahaan::updateExperience/$1');
+    $routes->post('experience/delete/(:num)', 'Perusahaan::deleteExperience/$1');
+    $routes->get('messages', 'Perusahaan::messages');
+    $routes->post('messages/read/(:num)', 'Perusahaan::markMessageRead/$1');
+    $routes->post('messages/delete/(:num)', 'Perusahaan::deleteMessage/$1');
 });
 
 // SBU Routes

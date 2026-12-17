@@ -37,6 +37,7 @@ class Filters extends BaseFilters
         'auth'            => \App\Filters\AuthFilter::class,
         'role'            => \App\Filters\RoleFilter::class,
         'securityheaders' => \App\Filters\SecurityHeadersFilter::class,
+        'postsizeguard'   => \App\Filters\PostSizeGuardFilter::class,
     ];
 
     /**
@@ -76,6 +77,7 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             // 'honeypot',
+            'postsizeguard',
             'csrf',
             // 'invalidchars',
         ],

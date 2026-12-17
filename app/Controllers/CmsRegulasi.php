@@ -23,6 +23,8 @@ class CmsRegulasi extends BaseController
                     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
                     `kategori` VARCHAR(40) NOT NULL DEFAULT 'inkindo',
                     `sub_kategori` VARCHAR(40) NULL DEFAULT NULL,
+                    `tahun` SMALLINT UNSIGNED NULL DEFAULT NULL,
+                    `bulan` TINYINT UNSIGNED NULL DEFAULT NULL,
                     `judul` VARCHAR(255) NOT NULL,
                     `deskripsi` TEXT NULL,
                     `file_pdf` VARCHAR(255) NULL DEFAULT NULL,
@@ -139,6 +141,13 @@ class CmsRegulasi extends BaseController
             ];
             $db->table('cms_regulasi')->insertBatch($defaults);
         }
+
+        if (! $db->fieldExists('tahun', 'cms_regulasi')) {
+            $db->query("ALTER TABLE `cms_regulasi` ADD COLUMN `tahun` SMALLINT UNSIGNED NULL DEFAULT NULL AFTER `sub_kategori`");
+        }
+        if (! $db->fieldExists('bulan', 'cms_regulasi')) {
+            $db->query("ALTER TABLE `cms_regulasi` ADD COLUMN `bulan` TINYINT UNSIGNED NULL DEFAULT NULL AFTER `tahun`");
+        }
     }
 
     private function removePdfFile(?string $relativePath): void
@@ -175,7 +184,10 @@ class CmsRegulasi extends BaseController
             $filterSub = '';
         }
 
-        $builder = $this->regulasiModel->orderBy('id', 'DESC');
+        $builder = $this->regulasiModel
+            ->orderBy('COALESCE(tahun, 0)', 'DESC', false)
+            ->orderBy('COALESCE(bulan, 0)', 'DESC', false)
+            ->orderBy('id', 'DESC');
         if ($filterKategori !== '') {
             $builder->where('kategori', $filterKategori);
             if ($filterSub !== '') {
@@ -210,8 +222,22 @@ class CmsRegulasi extends BaseController
         $id          = (int) $this->request->getPost('id');
         $kategori    = trim((string) $this->request->getPost('kategori'));
         $subKategori = trim((string) $this->request->getPost('sub_kategori'));
+        $tahunRaw    = trim((string) $this->request->getPost('tahun'));
+        $bulanRaw    = trim((string) $this->request->getPost('bulan'));
         $judul       = trim((string) $this->request->getPost('judul'));
         $deskripsi   = trim((string) $this->request->getPost('deskripsi'));
+
+        $tahun = (int) $tahunRaw;
+        if ($tahunRaw === '' || $tahun < 1900 || $tahun > 2100) {
+            $tahun = 0;
+        }
+        $bulan = null;
+        if ($bulanRaw !== '') {
+            $bInt = (int) $bulanRaw;
+            if ($bInt >= 1 && $bInt <= 12) {
+                $bulan = $bInt;
+            }
+        }
 
         if (! in_array($kategori, ['inkindo', 'jasa', 'terkait'], true)) {
             $kategori = 'inkindo';
@@ -228,6 +254,9 @@ class CmsRegulasi extends BaseController
 
         if ($judul === '' || $deskripsi === '') {
             return redirect()->to($returnUrl)->with('error', 'Judul dan deskripsi regulasi wajib diisi.');
+        }
+        if ($tahun === 0) {
+            return redirect()->to($returnUrl)->with('error', 'Tahun regulasi wajib diisi (format 4 digit, mis. 2025).');
         }
 
         $existing = $id > 0 ? $this->regulasiModel->find($id) : null;
@@ -269,13 +298,13 @@ class CmsRegulasi extends BaseController
 
             $filePdf  = $uploadedPath;
             $fileName = $clientName;
-        } elseif (! $existing) {
-            return redirect()->to($returnUrl)->with('error', 'File PDF wajib diunggah saat menambahkan regulasi baru.');
         }
 
         $payload = [
             'kategori'     => $kategori,
             'sub_kategori' => $subKategori,
+            'tahun'        => $tahun,
+            'bulan'        => $bulan,
             'judul'        => $judul,
             'deskripsi'    => $deskripsi,
             'file_pdf'     => $filePdf,

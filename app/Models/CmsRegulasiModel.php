@@ -15,6 +15,8 @@ class CmsRegulasiModel extends Model
     protected $allowedFields    = [
         'kategori',
         'sub_kategori',
+        'tahun',
+        'bulan',
         'judul',
         'deskripsi',
         'file_pdf',

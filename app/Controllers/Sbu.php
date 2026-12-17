@@ -8,6 +8,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use App\Models\SbuModel;
 use App\Models\CompanyModel;
 use App\Models\SbuProjectModel;
+use App\Libraries\SbuCatalog;
 
 class Sbu extends BaseController
 {
@@ -17,7 +18,7 @@ class Sbu extends BaseController
 
     public function __construct()
     {
-        CompanyModel::ensureJenisSbuColumn();
+        CompanyModel::ensureProfileSchema();
         $this->sbuModel = new SbuModel();
         $this->companyModel = new CompanyModel();
         $this->sbuProjectModel = new SbuProjectModel();
@@ -76,12 +77,46 @@ class Sbu extends BaseController
             }
         }
 
+        $hierarchy = SbuCatalog::getHierarchy();
+        $jkGroups = [];
+        $njkGroups = [];
+
+        foreach ($sbus as $row) {
+            $kode = trim((string) ($row['kode_kbli'] ?? ''));
+            $sec = SbuCatalog::resolveSector($kode, (string) ($row['jenis_sbu'] ?? ''));
+            $isNjk = ($sec['jenis'] === 'Non Jasa Konstruksi');
+            $secCode = $sec['code'];
+            $target = $isNjk ? 'njk' : 'jk';
+
+            if ($target === 'jk') {
+                if (!isset($jkGroups[$secCode])) {
+                    $jkGroups[$secCode] = [
+                        'code'  => $secCode,
+                        'name'  => $sec['name'],
+                        'items' => [],
+                    ];
+                }
+                $jkGroups[$secCode]['items'][] = $row;
+            } else {
+                if (!isset($njkGroups[$secCode])) {
+                    $njkGroups[$secCode] = [
+                        'code'  => $secCode,
+                        'name'  => $sec['name'],
+                        'items' => [],
+                    ];
+                }
+                $njkGroups[$secCode]['items'][] = $row;
+            }
+        }
+
         $data = [
-            'title' => 'Detail SBU - ' . $company['nama_pt'],
-            'company' => $company,
-            'sbus' => $sbus,
-            'projectsBySbu' => $projectsBySbu,
-            'companyId' => $company_id
+            'title'        => 'Detail SBU - ' . $company['nama_pt'],
+            'company'      => $company,
+            'sbus'         => $sbus,
+            'jkGroups'     => $jkGroups,
+            'njkGroups'    => $njkGroups,
+            'sbuHierarchy' => $hierarchy,
+            'companyId'    => $company_id,
         ];
         return view('sbu/detail', $data);
     }
@@ -89,7 +124,7 @@ class Sbu extends BaseController
     public function store()
     {
         $role = session()->get('role');
-        $companyId = $this->request->getVar('company_id'); // Hidden field on the form
+        $companyId = (int) $this->request->getVar('company_id');
         
         $company = $this->companyModel->find($companyId);
         if (!$company) return redirect()->to('/sbu');
@@ -99,24 +134,47 @@ class Sbu extends BaseController
             return redirect()->to('/sbu');
         }
         
-        $kodeKbli = (string) $this->request->getVar('kode_kbli');
-        $jenisSbu = CompanyModel::resolveJenisSbu(
-            (string) $this->request->getVar('jenis_sbu'),
-            $kodeKbli,
-            (string) ($company['kategori_sbu'] ?? 'Jasa Konstruksi')
-        );
+        $kodeKbli = trim((string) $this->request->getVar('kode_kbli'));
+        $catalogItem = SbuCatalog::findByKode($kodeKbli);
+        $judulKbli = trim((string) $this->request->getVar('judul_kbli'));
+        if ($catalogItem) {
+            $kodeKbli = $catalogItem['kode_kbli'];
+            $judulKbli = $catalogItem['judul_kbli'];
+            $jenisSbu = $catalogItem['jenis_sbu'];
+        } else {
+            $jenisSbu = CompanyModel::resolveJenisSbu(
+                (string) $this->request->getVar('jenis_sbu'),
+                $kodeKbli,
+                'NJK dan JK'
+            );
+        }
+
+        if ($kodeKbli === '' || $judulKbli === '') {
+            session()->setFlashdata('error', 'Silakan pilih Sektor/Bidang dan Subklasifikasi/Subbidang dari daftar yang tersedia.');
+            return redirect()->to('/sbu/detail/' . $companyId);
+        }
+
+        // Hindari duplikasi kode SBU yang sama pada perusahaan yang sama
+        $duplicate = $this->sbuModel
+            ->where('company_id', $companyId)
+            ->where('kode_kbli', $kodeKbli)
+            ->first();
+        if ($duplicate) {
+            session()->setFlashdata('error', 'Subklasifikasi / Subbidang "' . $judulKbli . '" sudah terdaftar pada perusahaan ini.');
+            return redirect()->to('/sbu/detail/' . $companyId);
+        }
 
         $this->sbuModel->save([
-            'user_id'     => $company['user_id'], // Keep user_id for backward compatibility/DB constraint
+            'user_id'     => $company['user_id'],
             'company_id'  => $companyId,
             'jenis_sbu'   => $jenisSbu,
             'kode_kbli'   => $kodeKbli,
-            'judul_kbli'  => $this->request->getVar('judul_kbli'),
+            'judul_kbli'  => $judulKbli,
             'kualifikasi' => $this->request->getVar('kualifikasi'),
             'masa_berlaku'=> $this->request->getVar('masa_berlaku')
         ]);
-        $this->companyModel->syncCompanyToMember((int) $companyId);
-        session()->setFlashdata('pesan', 'Data SBU (' . $jenisSbu . ') berhasil ditambahkan.');
+        $this->companyModel->syncCompanyToMember($companyId);
+        session()->setFlashdata('pesan', 'Data SBU (' . $jenisSbu . ') berhasil ditambahkan & klasifikasi perusahaan diperbarui otomatis.');
         return redirect()->to('/sbu/detail/' . $companyId);
     }
 
@@ -130,23 +188,30 @@ class Sbu extends BaseController
             return redirect()->to('/sbu');
         }
 
-        $company = $this->companyModel->find($sbu['company_id']);
-        $kodeKbli = (string) $this->request->getVar('kode_kbli');
-        $jenisSbu = CompanyModel::resolveJenisSbu(
-            (string) ($this->request->getVar('jenis_sbu') ?? ($sbu['jenis_sbu'] ?? '')),
-            $kodeKbli,
-            (string) ($company['kategori_sbu'] ?? 'Jasa Konstruksi')
-        );
+        $kodeKbli = trim((string) $this->request->getVar('kode_kbli'));
+        $catalogItem = SbuCatalog::findByKode($kodeKbli);
+        $judulKbli = trim((string) $this->request->getVar('judul_kbli'));
+        if ($catalogItem) {
+            $kodeKbli = $catalogItem['kode_kbli'];
+            $judulKbli = $catalogItem['judul_kbli'];
+            $jenisSbu = $catalogItem['jenis_sbu'];
+        } else {
+            $jenisSbu = CompanyModel::resolveJenisSbu(
+                (string) ($this->request->getVar('jenis_sbu') ?? ($sbu['jenis_sbu'] ?? '')),
+                $kodeKbli,
+                'NJK dan JK'
+            );
+        }
 
         $this->sbuModel->update($id, [
             'jenis_sbu'   => $jenisSbu,
             'kode_kbli'   => $kodeKbli,
-            'judul_kbli'  => $this->request->getVar('judul_kbli'),
+            'judul_kbli'  => $judulKbli,
             'kualifikasi' => $this->request->getVar('kualifikasi'),
             'masa_berlaku'=> $this->request->getVar('masa_berlaku')
         ]);
         $this->companyModel->syncCompanyToMember((int) $sbu['company_id']);
-        session()->setFlashdata('pesan', 'Data SBU berhasil diubah.');
+        session()->setFlashdata('pesan', 'Data SBU berhasil diubah & klasifikasi perusahaan diperbarui otomatis.');
         return redirect()->to('/sbu/detail/' . $sbu['company_id']);
     }
 

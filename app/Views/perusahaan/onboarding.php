@@ -43,13 +43,13 @@
 <body>
     <div class="container py-4 py-md-5">
         <div class="row justify-content-center">
-            <div class="col-lg-8">
+            <div class="col-lg-9">
                 <div class="onboarding-card p-4 p-md-5">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
                         <div class="d-flex align-items-center gap-3">
                             <img src="/logo-inkindo.png" alt="INKINDO DKI" style="height: 44px; width: auto;">
                             <div>
-                                <h4 class="fw-bold mb-1" style="color: var(--inkindo-blue);">Lengkapi Data Perusahaan (PT)</h4>
+                                <h4 class="fw-bold mb-1" style="color: var(--inkindo-blue);">Lengkapi Data Perusahaan (PT) &amp; Profil Web</h4>
                                 <p class="text-muted small mb-0">Langkah terakhir sebelum masuk ke Dashboard Anggota SIM-INKINDO DKI.</p>
                             </div>
                         </div>
@@ -61,9 +61,14 @@
                     <?php if (session()->getFlashdata('success')): ?>
                         <div class="alert alert-success"><?= esc((string) session()->getFlashdata('success')) ?></div>
                     <?php endif; ?>
+                    <?php if (session()->getFlashdata('error')): ?>
+                        <div class="alert alert-danger"><?= esc((string) session()->getFlashdata('error')) ?></div>
+                    <?php endif; ?>
 
-                    <form action="/perusahaan/store" method="post">
+                    <form action="/perusahaan/store" method="post" enctype="multipart/form-data">
 <?= csrf_field() ?>
+                        <h6 class="fw-bold mb-3" style="color: var(--inkindo-blue);"><i class="bi bi-building me-1"></i> 1. Informasi Pokok Perusahaan</h6>
+
                         <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label fw-semibold">Nama PT <span class="text-danger">*</span></label>
                             <div class="col-sm-9">
@@ -116,18 +121,6 @@
                             </div>
                         </div>
                         <div class="mb-3 row">
-                            <label class="col-sm-3 col-form-label fw-semibold">Kategori SBU <span class="text-danger">*</span></label>
-                            <div class="col-sm-9">
-                                <select class="form-select" name="kategori_sbu" required>
-                                    <option value="">Pilih Kategori SBU</option>
-                                    <option value="Non Jasa Konstruksi">Non Jasa Konstruksi</option>
-                                    <option value="Jasa Konstruksi">Jasa Konstruksi</option>
-                                    <option value="NJK dan JK">NJK dan JK (Keduanya)</option>
-                                    <option value="Tidak Punya NJK dan JK">Tidak Punya NJK dan JK</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label fw-semibold">Alamat Domisili PT <span class="text-danger">*</span></label>
                             <div class="col-sm-9">
                                 <textarea class="form-control" name="alamat_pt" rows="2" required placeholder="Alamat domisili lengkap perusahaan"></textarea>
@@ -158,6 +151,41 @@
                                 <input type="text" class="form-control" name="website" placeholder="www.perusahaan.co.id">
                             </div>
                         </div>
+
+                        <hr class="my-4">
+                        <h6 class="fw-bold mb-1" style="color: var(--inkindo-blue);"><i class="bi bi-globe2 me-1"></i> 2. Data Halaman Profil Perusahaan (Web Publik)</h6>
+                        <p class="text-muted small mb-3">Data ini akan tampil pada halaman profil perusahaan Anda di website INKINDO DKI Jakarta (dapat diubah kapan saja).</p>
+
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label fw-semibold">Logo Perusahaan</label>
+                            <div class="col-sm-9">
+                                <input type="file" class="form-control" name="logo_file" accept=".jpg,.jpeg,.png,.webp">
+                                <div class="form-text">Opsional. Format JPG/PNG/WEBP (maks. 3 MB).</div>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label fw-semibold">Deskripsi Perusahaan</label>
+                            <div class="col-sm-9">
+                                <textarea class="form-control" name="deskripsi" rows="3" placeholder="Profil singkat perusahaan, bidang keahlian, dan layanan utama..."></textarea>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label fw-semibold">PIC Perusahaan (Nama &amp; No WA)</label>
+                            <div class="col-sm-5 mb-2 mb-sm-0">
+                                <input type="text" class="form-control" name="nama_pic" placeholder="Nama PIC">
+                            </div>
+                            <div class="col-sm-4">
+                                <input type="text" class="form-control" name="no_pic" placeholder="No WA PIC (contoh: 0812...)">
+                            </div>
+                        </div>
+                        <div class="mb-4 row">
+                            <label class="col-sm-3 col-form-label fw-semibold">Company Profile (PDF)</label>
+                            <div class="col-sm-9">
+                                <input type="file" class="form-control" name="company_profile_pdf_file" accept=".pdf,application/pdf">
+                                <div class="form-text">Opsional. Upload PDF Company Profile (maks. 10 MB). Setelah masuk Dashboard, Anda juga dapat melengkapi <strong>SBU</strong> &amp; <strong>Pengalaman Perusahaan</strong>.</div>
+                            </div>
+                        </div>
+
                         <div class="row">
                             <div class="col-sm-9 offset-sm-3">
                                 <button type="submit" class="btn btn-inkindo px-4 py-2">

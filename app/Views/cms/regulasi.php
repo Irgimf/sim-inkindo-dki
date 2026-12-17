@@ -83,7 +83,17 @@
                 </tr>
             </thead>
             <tbody>
-                <?php $no = 1; foreach ($items as $row): ?>
+                <?php
+                $bulanLabels = [
+                    1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                    5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+                ];
+                $no = 1;
+                foreach ($items as $row):
+                    $rowTahun = ! empty($row['tahun']) ? (int) $row['tahun'] : null;
+                    $rowBulan = ! empty($row['bulan']) ? (int) $row['bulan'] : null;
+                ?>
                 <tr>
                     <td class="fw-bold text-muted"><?= $no++; ?></td>
                     <td>
@@ -94,6 +104,15 @@
                             <?php if (! empty($row['sub_kategori'])): ?>
                                 <span class="badge bg-light text-secondary border rounded-pill" style="font-size: 11px;">
                                     <?= esc($subLabels[$row['sub_kategori']] ?? $row['sub_kategori']); ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($rowTahun): ?>
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill" style="font-size: 11px;">
+                                    <i class="bi bi-calendar3 me-1"></i><?= ($rowBulan && isset($bulanLabels[$rowBulan])) ? esc($bulanLabels[$rowBulan] . ' ' . $rowTahun) : esc((string) $rowTahun); ?>
+                                </span>
+                            <?php else: ?>
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill" style="font-size: 11px;">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>Tahun belum diisi
                                 </span>
                             <?php endif; ?>
                         </div>
@@ -124,6 +143,8 @@
                                         'id'           => (int) $row['id'],
                                         'kategori'     => (string) $row['kategori'],
                                         'sub_kategori' => (string) ($row['sub_kategori'] ?? ''),
+                                        'tahun'        => $rowTahun,
+                                        'bulan'        => $rowBulan,
                                         'judul'        => (string) $row['judul'],
                                         'deskripsi'    => (string) ($row['deskripsi'] ?? ''),
                                         'file_pdf'     => (string) ($row['file_pdf'] ?? ''),
@@ -150,7 +171,7 @@
 <!-- Modal Tambah / Edit Regulasi -->
 <div class="modal fade" id="regulasiModal" tabindex="-1" aria-labelledby="regulasiModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="/cms/regulasi/save" method="post" enctype="multipart/form-data" class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
+        <form action="/cms/regulasi/save" method="post" enctype="multipart/form-data" id="regulasiForm" class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
 <?= csrf_field() ?>
             <input type="hidden" name="id" id="reg_id" value="0">
             <input type="hidden" name="return_all" value="<?= $filterKategori === '' ? '1' : '0'; ?>">
@@ -185,6 +206,31 @@
                     </div>
                 </div>
 
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label for="reg_tahun" class="form-label fw-semibold small text-dark">Tahun Regulasi <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="tahun" id="reg_tahun" min="1900" max="2100" placeholder="Contoh: 2025" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="reg_bulan" class="form-label fw-semibold small text-dark">Bulan <span class="text-muted fw-normal">(Opsional)</span></label>
+                        <select class="form-select" name="bulan" id="reg_bulan">
+                            <option value="">-- Tidak ditentukan --</option>
+                            <option value="1">Januari</option>
+                            <option value="2">Februari</option>
+                            <option value="3">Maret</option>
+                            <option value="4">April</option>
+                            <option value="5">Mei</option>
+                            <option value="6">Juni</option>
+                            <option value="7">Juli</option>
+                            <option value="8">Agustus</option>
+                            <option value="9">September</option>
+                            <option value="10">Oktober</option>
+                            <option value="11">November</option>
+                            <option value="12">Desember</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div class="mb-3">
                     <label for="reg_judul" class="form-label fw-semibold small text-dark">Judul Regulasi <span class="text-danger">*</span></label>
                     <input type="text" class="form-control" name="judul" id="reg_judul" placeholder="Contoh: UU No. 2 Tahun 2017 tentang Jasa Konstruksi" required>
@@ -196,9 +242,9 @@
                 </div>
 
                 <div class="mb-2">
-                    <label for="reg_pdf_file" class="form-label fw-semibold small text-dark">Upload File PDF <span class="text-danger" id="reg_pdf_required_mark">*</span></label>
+                    <label for="reg_pdf_file" class="form-label fw-semibold small text-dark">Upload File PDF <span class="text-muted fw-normal" id="reg_pdf_required_mark">(Opsional)</span></label>
                     <input type="file" class="form-control" name="pdf_file" id="reg_pdf_file" accept=".pdf,application/pdf">
-                    <div class="form-text small" id="reg_pdf_help">Format wajib <code>.pdf</code> (maks. 20 MB).</div>
+                    <div class="form-text small" id="reg_pdf_help">Opsional. Format <code>.pdf</code> (maks. 20 MB).</div>
                     <div class="mt-2 small" id="reg_current_pdf_wrap" style="display: none;">
                         File saat ini: <a href="#" target="_blank" id="reg_current_pdf_link" class="fw-semibold text-danger text-decoration-none"><i class="bi bi-file-earmark-pdf-fill me-1"></i><span id="reg_current_pdf_name"></span></a>
                     </div>
@@ -253,6 +299,8 @@
         const idEl = document.getElementById('reg_id');
         const katEl = document.getElementById('reg_kategori');
         const subEl = document.getElementById('reg_sub_kategori');
+        const tahunEl = document.getElementById('reg_tahun');
+        const bulanEl = document.getElementById('reg_bulan');
         const judulEl = document.getElementById('reg_judul');
         const descEl = document.getElementById('reg_deskripsi');
         const pdfEl = document.getElementById('reg_pdf_file');
@@ -269,15 +317,17 @@
             idEl.value = item.id;
             katEl.value = item.kategori || 'inkindo';
             subEl.value = item.sub_kategori || 'umum';
+            tahunEl.value = item.tahun ? String(item.tahun) : '';
+            bulanEl.value = item.bulan ? String(item.bulan) : '';
             judulEl.value = item.judul || '';
             descEl.value = item.deskripsi || '';
 
             const hasExistingPdf = Boolean(item.file_pdf);
-            pdfEl.required = !hasExistingPdf;
-            reqMark.style.display = hasExistingPdf ? 'none' : 'inline';
+            pdfEl.required = false;
+            reqMark.style.display = 'inline';
             helpEl.textContent = hasExistingPdf
                 ? 'Kosongkan jika tidak ingin mengganti file PDF saat ini (maks. 20 MB).'
-                : 'Format wajib .pdf (maks. 20 MB).';
+                : 'Opsional. Format .pdf (maks. 20 MB).';
 
             if (hasExistingPdf) {
                 curWrap.style.display = 'block';
@@ -291,11 +341,13 @@
             idEl.value = '0';
             katEl.value = <?= json_encode($defaultFormKategori); ?>;
             subEl.value = <?= json_encode($defaultFormSub ?: 'umum'); ?>;
+            tahunEl.value = '';
+            bulanEl.value = '';
             judulEl.value = '';
             descEl.value = '';
-            pdfEl.required = true;
+            pdfEl.required = false;
             reqMark.style.display = 'inline';
-            helpEl.innerHTML = 'Format wajib <code>.pdf</code> (maks. 20 MB).';
+            helpEl.innerHTML = 'Opsional. Format <code>.pdf</code> (maks. 20 MB).';
             curWrap.style.display = 'none';
         }
 
@@ -304,6 +356,46 @@
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
         modal.show();
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof $ === 'undefined' || !$.fn || !$.fn.DataTable) return;
+
+        let activeDt = null;
+
+        function restoreSavedPage(dt) {
+            activeDt = dt;
+            const savedPageRaw = sessionStorage.getItem('cms_regulasi_edit_page');
+            if (savedPageRaw !== null) {
+                sessionStorage.removeItem('cms_regulasi_edit_page');
+                const savedPage = parseInt(savedPageRaw, 10);
+                const totalPages = dt.page.info().pages;
+                if (!Number.isNaN(savedPage) && savedPage > 0 && totalPages > 0) {
+                    dt.page(Math.min(savedPage, totalPages - 1)).draw('page');
+                }
+            }
+        }
+
+        if ($.fn.dataTable.isDataTable('.table-custom')) {
+            restoreSavedPage(new $.fn.dataTable.Api('.table-custom'));
+        } else {
+            $(document).one('init.dt', '.table-custom', function (e, settings) {
+                restoreSavedPage(new $.fn.dataTable.Api(settings));
+            });
+        }
+
+        const formEl = document.getElementById('regulasiForm');
+        if (formEl) {
+            formEl.addEventListener('submit', function () {
+                const editId = parseInt(document.getElementById('reg_id')?.value || '0', 10);
+                const dt = activeDt || ($.fn.dataTable.isDataTable('.table-custom') ? new $.fn.dataTable.Api('.table-custom') : null);
+                if (editId > 0 && dt) {
+                    sessionStorage.setItem('cms_regulasi_edit_page', String(dt.page()));
+                } else {
+                    sessionStorage.removeItem('cms_regulasi_edit_page');
+                }
+            });
+        }
+    });
 </script>
 <?= $this->endSection() ?>
 

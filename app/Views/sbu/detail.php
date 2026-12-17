@@ -1,506 +1,621 @@
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('content') ?>
-<div class="mb-4 mt-2">
-    <a href="/sbu" class="btn btn-outline-secondary btn-sm mb-3"><i class="bi bi-arrow-left"></i> Kembali ke Daftar PT</a>
-    <h3 class="fw-bold" style="color: var(--inkindo-blue);"><?= $title; ?></h3>
+<?php
+$hasJk  = !empty($jkGroups);
+$hasNjk = !empty($njkGroups);
+if ($hasJk && $hasNjk) {
+    $autoBadgeText  = 'Jasa Konstruksi & Jasa Non Konstruksi';
+    $autoBadgeClass = 'bg-primary';
+} elseif ($hasJk) {
+    $autoBadgeText  = 'Jasa Konstruksi';
+    $autoBadgeClass = 'bg-info text-dark';
+} elseif ($hasNjk) {
+    $autoBadgeText  = 'Jasa Non Konstruksi';
+    $autoBadgeClass = 'bg-success';
+} else {
+    $autoBadgeText  = 'Belum Memiliki SBU';
+    $autoBadgeClass = 'bg-secondary';
+}
+?>
+
+<style>
+    .sbu-combo-wrap {
+        position: relative;
+    }
+    .sbu-combo-list {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 4px);
+        z-index: 1080;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+        max-height: 260px;
+        overflow-y: auto;
+        display: none;
+    }
+    .sbu-combo-list.is-open {
+        display: block;
+    }
+    .sbu-combo-group-hdr {
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        background: #f8fafc;
+        border-bottom: 1px solid #f1f5f9;
+        position: sticky;
+        top: 0;
+    }
+    .sbu-combo-opt {
+        padding: 9px 12px;
+        font-size: 13.5px;
+        color: #0f172a;
+        cursor: pointer;
+        border-bottom: 1px solid #f8fafc;
+        transition: background 0.12s ease;
+    }
+    .sbu-combo-opt:hover,
+    .sbu-combo-opt.is-selected {
+        background: #eff6ff;
+        color: #0B62A2;
+        font-weight: 600;
+    }
+    .sbu-combo-empty {
+        padding: 12px;
+        font-size: 13px;
+        color: #64748b;
+        text-align: center;
+    }
+    .sbu-sector-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 16px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .sbu-sector-card__head {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 12px 18px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <a href="/sbu" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Perusahaan
+        </a>
+        <h4 class="fw-bold mb-0" style="color: var(--inkindo-blue);">Daftar SBU: <?= esc($company['nama_pt']); ?></h4>
+        <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+            <span class="text-muted small">Klasifikasi Otomatis:</span>
+            <span class="badge <?= $autoBadgeClass; ?> rounded-pill px-3 py-1"><?= esc($autoBadgeText); ?></span>
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/perusahaan/edit/<?= (int) $companyId; ?>#pengalaman-section" class="btn btn-outline-primary rounded-pill px-3">
+            <i class="bi bi-briefcase me-1"></i> Kelola Pengalaman Perusahaan
+        </a>
+        <button type="button" class="btn btn-inkindo rounded-pill px-3" onclick="openAddSbuModal('Jasa Konstruksi', '')">
+            <i class="bi bi-plus-circle me-1"></i> Tambah SBU
+        </button>
+    </div>
 </div>
 
-<?php if(session()->getFlashdata('pesan')): ?>
+<div class="alert alert-light border d-flex align-items-start gap-2 mb-4" style="border-radius: 12px;">
+    <i class="bi bi-info-circle-fill text-primary mt-1"></i>
+    <div class="small text-muted">
+        Alur pengisian SBU: pilih <strong>Jenis SBU</strong> terlebih dahulu, lalu ketik/pilih <strong>Sektor</strong> (untuk Jasa Konstruksi) atau <strong>Bidang/Layanan</strong> (untuk Jasa Non Konstruksi), kemudian pilih <strong>Subklasifikasi / Subbidang</strong>. Kode akan terisi otomatis. Setiap sektor/bidang ditampilkan pada kotak terpisah agar rapi.
+    </div>
+</div>
+
+<?php if (session()->getFlashdata('pesan')): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?= session()->getFlashdata('pesan'); ?>
+        <?= esc(session()->getFlashdata('pesan')); ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+<?php endif; ?>
+<?php if (session()->getFlashdata('error')): ?>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <?= esc(session()->getFlashdata('error')); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
 
-<!-- MASTER: INFORMASI PERUSAHAAN -->
-<div class="card card-custom mb-4">
-    <div class="card-header bg-light fw-bold text-uppercase" style="color: var(--inkindo-blue);">
-        Informasi Perusahaan
-    </div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-6">
-                <table class="table table-sm table-borderless mb-0">
-                    <tr>
-                        <td width="35%" class="text-muted">Nama PT</td>
-                        <td width="5%">:</td>
-                        <td class="fw-semibold"><?= esc($company['nama_pt']); ?></td>
-                    </tr>
-                    <tr>
-                        <td class="text-muted">Nama PJBU</td>
-                        <td>:</td>
-                        <td class="fw-semibold"><?= esc($company['nama_pjbu']); ?></td>
-                    </tr>
-                    <tr>
-                        <td class="text-muted">Keanggotaan</td>
-                        <td>:</td>
-                        <td class="fw-semibold"><?= esc($company['status'] ?? 'Penuh'); ?></td>
-                    </tr>
-                    <tr>
-                        <td class="text-muted">Kualifikasi</td>
-                        <td>:</td>
-                        <td>
-                            <?php 
-                                $k = strtolower($company['kualifikasi']);
-                                $bg = 'bg-primary';
-                                if($k == 'kecil') $bg = 'bg-success';
-                                else if($k == 'menengah') $bg = 'bg-warning text-dark';
-                                else if($k == 'besar') $bg = 'bg-danger';
-                            ?>
-                            <span class="badge <?= $bg; ?>"><?= esc(strtoupper((string) ($company['kualifikasi'] ?? ''))); ?></span>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="text-muted">Kategori SBU</td>
-                        <td>:</td>
-                        <td>
-                            <?php 
-                                $kat = isset($company['kategori_sbu']) && !empty($company['kategori_sbu']) ? $company['kategori_sbu'] : '-';
-                            ?>
-                            <span class="badge bg-secondary fw-semibold"><?= esc($kat); ?></span>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-            <div class="col-md-6">
-                <table class="table table-sm table-borderless mb-0">
-                    <tr>
-                        <td width="35%" class="text-muted">Nomor KTA / NPA</td>
-                        <td width="5%">:</td>
-                        <td class="fw-semibold"><?= esc($company['no_kta']); ?></td>
-                    </tr>
-                    <tr>
-                        <td class="text-muted">Wilayah</td>
-                        <td>:</td>
-                        <td class="fw-semibold"><?= esc($company['wilayah'] ?? '-'); ?></td>
-                    </tr>
-                    <tr>
-                        <td class="text-muted">Alamat PT</td>
-                        <td>:</td>
-                        <td class="fw-semibold"><?= esc($company['alamat_pt']); ?></td>
-                    </tr>
-                    <tr>
-                        <td class="text-muted">Telepon / Email</td>
-                        <td>:</td>
-                        <td class="fw-semibold"><?= esc($company['telepon'] ?? '-'); ?> / <?= esc($company['email'] ?? '-'); ?></td>
-                    </tr>
-                </table>
-            </div>
+<!-- ==================== SEKSI 1: JASA KONSTRUKSI ==================== -->
+<div class="card card-custom p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary rounded-pill px-3 py-2">Jasa Konstruksi</span>
+            <h5 class="fw-bold mb-0 text-dark">SBU Jasa Konstruksi (Per Sektor)</h5>
         </div>
-    </div>
-</div>
-
-<?php
-    $katSbuRaw = trim((string)($company['kategori_sbu'] ?? 'Jasa Konstruksi'));
-    $isBothJkNjk = in_array($katSbuRaw, ['NJK dan JK', 'Jasa Konstruksi dan Non Jasa Konstruksi'], true);
-    $defaultSingleJenis = ($katSbuRaw === 'Non Jasa Konstruksi') ? 'Non Jasa Konstruksi' : 'Jasa Konstruksi';
-
-    $sbusJk = [];
-    $sbusNjk = [];
-    foreach ($sbus as &$sRow) {
-        $resolvedJenis = \App\Models\CompanyModel::resolveJenisSbu(
-            $sRow['jenis_sbu'] ?? null,
-            (string)($sRow['kode_kbli'] ?? ''),
-            $katSbuRaw
-        );
-        $sRow['resolved_jenis_sbu'] = $resolvedJenis;
-        if ($resolvedJenis === 'Non Jasa Konstruksi') {
-            $sbusNjk[] = $sRow;
-        } else {
-            $sbusJk[] = $sRow;
-        }
-    }
-    unset($sRow);
-?>
-
-<!-- SECTION: FORM TAMBAH SBU (INLINE) -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white border-bottom-0 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <button class="btn btn-inkindo px-3 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFormSbu" aria-expanded="false">
-            + Tambah SBU
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" style="background-color: var(--inkindo-blue); border: none;" onclick="openAddSbuModal('Jasa Konstruksi', '')">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Sektor / Subklasifikasi JK
         </button>
     </div>
-    <div class="collapse" id="collapseFormSbu">
-        <div class="card-body bg-light rounded mt-2 mx-3 mb-3 border">
-            <h5 class="fw-bold mb-3">Formulir SBU Baru</h5>
-            <form action="/sbu/store" method="post">
-<?= csrf_field() ?>
-                <input type="hidden" name="company_id" value="<?= $companyId; ?>">
 
-                <?php if ($isBothJkNjk): ?>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-dark">Pilih Kategori Pembuatan Subklasifikasi SBU <span class="text-danger">*</span></label>
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <label class="w-100 p-3 rounded-3 border d-flex align-items-center gap-3 bg-white sbu-jenis-option" id="card_jenis_jk" style="cursor: pointer; border-color: var(--inkindo-blue) !important; box-shadow: 0 0 0 3px rgba(10, 100, 164, 0.12);">
-                                    <input type="radio" class="form-check-input mt-0" name="jenis_sbu" id="radio_jenis_jk" value="Jasa Konstruksi" checked onchange="highlightJenisSbuCard()">
-                                    <div class="fw-bold text-dark"><i class="bi bi-building-gear text-primary me-1"></i> Jasa Konstruksi (JK)</div>
-                                </label>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="w-100 p-3 rounded-3 border d-flex align-items-center gap-3 bg-white sbu-jenis-option" id="card_jenis_njk" style="cursor: pointer;">
-                                    <input type="radio" class="form-check-input mt-0" name="jenis_sbu" id="radio_jenis_njk" value="Non Jasa Konstruksi" onchange="highlightJenisSbuCard()">
-                                    <div class="fw-bold text-dark"><i class="bi bi-briefcase text-info me-1"></i> Non Jasa Konstruksi (NJK)</div>
-                                </label>
-                            </div>
-                        </div>
+    <?php if (empty($jkGroups)): ?>
+        <div class="text-center py-4 px-3 rounded-3" style="background: #f8fafc; border: 1px dashed #cbd5e1;">
+            <p class="text-muted small mb-2">Belum ada SBU Jasa Konstruksi yang ditambahkan.</p>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="openAddSbuModal('Jasa Konstruksi', '')">
+                + Tambah SBU Jasa Konstruksi
+            </button>
+        </div>
+    <?php else: ?>
+        <?php foreach ($jkGroups as $secCode => $grp): ?>
+            <div class="sbu-sector-card">
+                <div class="sbu-sector-card__head">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle px-2 py-1 fw-bold"><?= esc($grp['code']); ?></span>
+                        <h6 class="fw-bold mb-0 text-dark"><?= esc($grp['name']); ?></h6>
+                        <span class="badge bg-light text-secondary border rounded-pill"><?= count($grp['items']); ?> Subklasifikasi</span>
                     </div>
-                <?php else: ?>
-                    <input type="hidden" name="jenis_sbu" value="<?= esc($defaultSingleJenis); ?>">
-                <?php endif; ?>
-
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-semibold">Subklasifikasi</label>
-                        <input type="text" class="form-control bg-white" name="kode_kbli" id="kodeKbliSelect" placeholder="Ketik Subklasifikasi (Contoh: AR001)" required>
-                    </div>
-                    <div class="col-md-8 mb-3">
-                        <label class="form-label fw-semibold">Judul Subklasifikasi</label>
-                        <input type="text" class="form-control bg-white" name="judul_kbli" id="judulKbliInput" placeholder="Ketik Judul Subklasifikasi" required>
-                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                            onclick="openAddSbuModal('Jasa Konstruksi', '<?= esc($grp['code'], 'js'); ?>')">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Subklasifikasi
+                    </button>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-semibold">Kualifikasi SBU</label>
-                        <select class="form-select" name="kualifikasi" required>
-                            <option value="">Pilih Kualifikasi...</option>
-                            <option value="Kecil">Kecil</option>
-                            <option value="Menengah">Menengah</option>
-                            <option value="Besar">Besar</option>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="6%" class="ps-3">No</th>
+                                <th width="14%">Kode</th>
+                                <th>Subklasifikasi</th>
+                                <th width="13%">Kualifikasi</th>
+                                <th width="14%">Masa Berlaku</th>
+                                <th width="13%" class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($grp['items'] as $i => $s): ?>
+                                <tr>
+                                    <td class="ps-3 text-muted"><?= $i + 1; ?></td>
+                                    <td><span class="badge bg-dark"><?= esc($s['kode_kbli']); ?></span></td>
+                                    <td class="fw-semibold text-dark"><?= esc($s['judul_kbli']); ?></td>
+                                    <td><span class="badge bg-info text-dark"><?= esc($s['kualifikasi']); ?></span></td>
+                                    <td class="small text-muted"><?= !empty($s['masa_berlaku']) ? date('d-m-Y', strtotime((string) $s['masa_berlaku'])) : '-'; ?></td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center gap-1">
+                                            <button type="button" class="btn btn-sm btn-warning text-white" title="Edit"
+                                                    onclick="openEditSbuModal(<?= (int) $s['id']; ?>, 'Jasa Konstruksi', '<?= esc($grp['code'], 'js'); ?>', '<?= esc($s['kode_kbli'], 'js'); ?>', '<?= esc($s['judul_kbli'], 'js'); ?>', '<?= esc($s['kualifikasi'], 'js'); ?>', '<?= esc($s['masa_berlaku'] ?? '', 'js'); ?>')">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <a href="/sbu/delete/<?= (int) $s['id']; ?>" class="btn btn-sm btn-danger" title="Hapus" onclick="return confirm('Yakin hapus subklasifikasi SBU ini?');">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</div>
+
+<!-- ==================== SEKSI 2: JASA NON KONSTRUKSI ==================== -->
+<div class="card card-custom p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success rounded-pill px-3 py-2">Jasa Non Konstruksi</span>
+            <h5 class="fw-bold mb-0 text-dark">SBU Jasa Non Konstruksi (Per Bidang / Layanan)</h5>
+        </div>
+        <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="openAddSbuModal('Non Jasa Konstruksi', '')">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Bidang / Subbidang NJK
+        </button>
+    </div>
+
+    <?php if (empty($njkGroups)): ?>
+        <div class="text-center py-4 px-3 rounded-3" style="background: #f8fafc; border: 1px dashed #cbd5e1;">
+            <p class="text-muted small mb-2">Belum ada SBU Jasa Non Konstruksi yang ditambahkan.</p>
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="openAddSbuModal('Non Jasa Konstruksi', '')">
+                + Tambah SBU Jasa Non Konstruksi
+            </button>
+        </div>
+    <?php else: ?>
+        <?php foreach ($njkGroups as $secCode => $grp): ?>
+            <div class="sbu-sector-card">
+                <div class="sbu-sector-card__head">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle px-2 py-1 fw-bold"><?= esc($grp['code']); ?></span>
+                        <h6 class="fw-bold mb-0 text-dark"><?= esc($grp['name']); ?></h6>
+                        <span class="badge bg-light text-secondary border rounded-pill"><?= count($grp['items']); ?> Subbidang/Sublayanan</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold"
+                            onclick="openAddSbuModal('Non Jasa Konstruksi', '<?= esc($grp['code'], 'js'); ?>')">
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Subbidang
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="6%" class="ps-3">No</th>
+                                <th width="14%">Kode SB</th>
+                                <th>Subbidang / Sublayanan</th>
+                                <th width="13%">Kualifikasi</th>
+                                <th width="14%">Masa Berlaku</th>
+                                <th width="13%" class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($grp['items'] as $i => $s): ?>
+                                <tr>
+                                    <td class="ps-3 text-muted"><?= $i + 1; ?></td>
+                                    <td><span class="badge bg-dark"><?= esc($s['kode_kbli']); ?></span></td>
+                                    <td class="fw-semibold text-dark"><?= esc($s['judul_kbli']); ?></td>
+                                    <td><span class="badge bg-info text-dark"><?= esc($s['kualifikasi']); ?></span></td>
+                                    <td class="small text-muted"><?= !empty($s['masa_berlaku']) ? date('d-m-Y', strtotime((string) $s['masa_berlaku'])) : '-'; ?></td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center gap-1">
+                                            <button type="button" class="btn btn-sm btn-warning text-white" title="Edit"
+                                                    onclick="openEditSbuModal(<?= (int) $s['id']; ?>, 'Non Jasa Konstruksi', '<?= esc($grp['code'], 'js'); ?>', '<?= esc($s['kode_kbli'], 'js'); ?>', '<?= esc($s['judul_kbli'], 'js'); ?>', '<?= esc($s['kualifikasi'], 'js'); ?>', '<?= esc($s['masa_berlaku'] ?? '', 'js'); ?>')">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <a href="/sbu/delete/<?= (int) $s['id']; ?>" class="btn btn-sm btn-danger" title="Hapus" onclick="return confirm('Yakin hapus subbidang SBU ini?');">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</div>
+
+<!-- ==================== MODAL TAMBAH / EDIT SBU (SEARCHABLE DROPDOWN BERTINGKAT) ==================== -->
+<div class="modal fade" id="sbuFormModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header bg-light border-bottom px-4 py-3">
+                <h5 class="modal-title fw-bold text-dark mb-0" id="sbuModalTitle">
+                    <i class="bi bi-award-fill text-primary me-2"></i>Tambah SBU Baru
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="sbuModalForm" action="/sbu/store" method="post" onsubmit="return validateSbuFormSubmit();">
+                <?= csrf_field() ?>
+                <input type="hidden" name="company_id" value="<?= (int) $companyId; ?>">
+                <input type="hidden" name="kode_kbli" id="sbu_kode_hidden" value="">
+                <input type="hidden" name="judul_kbli" id="sbu_judul_hidden" value="">
+
+                <div class="modal-body p-4">
+                    <!-- 1. Jenis SBU -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">1. Jenis SBU <span class="text-danger">*</span></label>
+                        <select class="form-select" name="jenis_sbu" id="sbu_jenis_select" required>
+                            <option value="Jasa Konstruksi">Jasa Konstruksi</option>
+                            <option value="Non Jasa Konstruksi">Jasa Non Konstruksi</option>
                         </select>
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-semibold">Masa Berlaku</label>
-                        <input type="date" class="form-control" name="masa_berlaku" required>
+
+                    <!-- 2. Sektor / Bidang (Searchable by Title) -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" id="sbu_sector_label">2. Pilih Sektor / Klasifikasi <span class="text-danger">*</span></label>
+                        <div class="sbu-combo-wrap">
+                            <input type="text" id="sbu_sector_input" class="form-control" placeholder="Ketik judul sektor untuk mencari..." autocomplete="off">
+                            <div id="sbu_sector_list" class="sbu-combo-list"></div>
+                        </div>
+                        <div class="form-text">Ketik judul sektor/bidang (pencarian menggunakan judul, tanpa perlu mengetik kode).</div>
+                    </div>
+
+                    <!-- 3. Subklasifikasi / Subbidang (Searchable by Title) -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" id="sbu_sub_label">3. Pilih Subklasifikasi <span class="text-danger">*</span></label>
+                        <div class="sbu-combo-wrap">
+                            <input type="text" id="sbu_sub_input" class="form-control" placeholder="Pilih sektor terlebih dahulu..." autocomplete="off" disabled>
+                            <div id="sbu_sub_list" class="sbu-combo-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Preview Otomatis Kode -->
+                    <div id="sbu_auto_preview" class="alert alert-primary py-2 px-3 mb-3 d-none" style="border-radius: 10px;">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                            <div>
+                                <span class="text-muted">Kode Otomatis:</span>
+                                <strong id="sbu_auto_kode_badge" class="badge bg-dark ms-1">-</strong>
+                                <span id="sbu_auto_kbli_wrap" class="ms-2 text-muted d-none">KBLI: <strong id="sbu_auto_kbli_val" class="text-dark">-</strong></span>
+                            </div>
+                            <span id="sbu_auto_judul_val" class="fw-semibold text-primary">-</span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">4. Kualifikasi</label>
+                            <select class="form-select" name="kualifikasi" id="sbu_kualifikasi_select">
+                                <option value="Kecil">Kecil</option>
+                                <option value="Menengah" selected>Menengah</option>
+                                <option value="Besar">Besar</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">5. Masa Berlaku</label>
+                            <input type="date" class="form-control" name="masa_berlaku" id="sbu_masa_berlaku_input" required>
+                        </div>
                     </div>
                 </div>
-                <div class="text-end mt-2">
-                    <button type="submit" class="btn btn-primary px-4">Simpan SBU</button>
+                <div class="modal-footer bg-light border-top px-4 py-3">
+                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-inkindo rounded-pill px-4" id="sbuModalSubmitBtn">Simpan SBU</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<?php if ($isBothJkNjk): ?>
-    <!-- DETAIL 1: DAFTAR SUBKLASIFIKASI JASA KONSTRUKSI (JK) -->
-    <div class="card card-custom mb-4">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
-            <div class="fw-bold text-uppercase" style="color: var(--inkindo-blue);">
-                <i class="bi bi-building-gear me-1"></i> Daftar Subklasifikasi — Jasa Konstruksi (JK)
-            </div>
-            <span class="badge rounded-pill px-3 py-1" style="background-color: var(--inkindo-blue); color: #fff;">
-                <?= count($sbusJk); ?> Subklasifikasi JK
-            </span>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead style="background-color: var(--inkindo-blue); color: white;">
-                        <tr class="text-center">
-                            <th class="py-3" width="5%">No</th>
-                            <th class="py-3" width="15%">Subklasifikasi</th>
-                            <th class="py-3 text-start">Judul Subklasifikasi</th>
-                            <th class="py-3" width="14%">Kategori</th>
-                            <th class="py-3" width="12%">Kualifikasi</th>
-                            <th class="py-3" width="14%">Masa Berlaku</th>
-                            <th class="py-3" width="16%">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (!empty($sbusJk)): ?>
-                            <?php $iJk = 1; ?>
-                            <?php foreach ($sbusJk as $s): ?>
-                                <tr class="text-center bg-white">
-                                    <td class="fw-semibold"><?= $iJk++; ?></td>
-                                    <td><span class="badge bg-dark fs-6"><?= esc($s['kode_kbli']); ?></span></td>
-                                    <td class="text-start fw-semibold"><?= esc($s['judul_kbli']); ?></td>
-                                    <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">Jasa Konstruksi</span></td>
-                                    <td><span class="badge bg-secondary"><?= esc($s['kualifikasi']); ?></span></td>
-                                    <td><?= !empty($s['masa_berlaku']) ? date('d-m-Y', strtotime($s['masa_berlaku'])) : '-'; ?></td>
-                                    <td>
-                                        <div class="d-flex justify-content-center gap-2">
-                                            <button class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-semibold" data-bs-toggle="modal" data-bs-target="#editSbuModal<?= $s['id']; ?>">
-                                                Edit
-                                            </button>
-                                            <a href="/sbu/projects/<?= $s['id']; ?>" class="btn btn-sm btn-warning px-3 rounded-pill text-dark fw-semibold">
-                                                Detail
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">
-                                    Belum ada data Subklasifikasi <strong>Jasa Konstruksi (JK)</strong> pada perusahaan ini.
-                                </td>
-                            </tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- DETAIL 2: DAFTAR SUBKLASIFIKASI NON JASA KONSTRUKSI (NJK) -->
-    <div class="card card-custom mb-4">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
-            <div class="fw-bold text-uppercase" style="color: #0284c7;">
-                <i class="bi bi-briefcase me-1"></i> Daftar Subklasifikasi — Non Jasa Konstruksi (NJK)
-            </div>
-            <span class="badge rounded-pill px-3 py-1" style="background-color: #0284c7; color: #fff;">
-                <?= count($sbusNjk); ?> Subklasifikasi NJK
-            </span>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead style="background-color: #0284c7; color: white;">
-                        <tr class="text-center">
-                            <th class="py-3" width="5%">No</th>
-                            <th class="py-3" width="15%">Subklasifikasi</th>
-                            <th class="py-3 text-start">Judul Subklasifikasi</th>
-                            <th class="py-3" width="14%">Kategori</th>
-                            <th class="py-3" width="12%">Kualifikasi</th>
-                            <th class="py-3" width="14%">Masa Berlaku</th>
-                            <th class="py-3" width="16%">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (!empty($sbusNjk)): ?>
-                            <?php $iNjk = 1; ?>
-                            <?php foreach ($sbusNjk as $s): ?>
-                                <tr class="text-center bg-white">
-                                    <td class="fw-semibold"><?= $iNjk++; ?></td>
-                                    <td><span class="badge bg-dark fs-6"><?= esc($s['kode_kbli']); ?></span></td>
-                                    <td class="text-start fw-semibold"><?= esc($s['judul_kbli']); ?></td>
-                                    <td><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2.5 py-1">Non Jasa Konstruksi</span></td>
-                                    <td><span class="badge bg-secondary"><?= esc($s['kualifikasi']); ?></span></td>
-                                    <td><?= !empty($s['masa_berlaku']) ? date('d-m-Y', strtotime($s['masa_berlaku'])) : '-'; ?></td>
-                                    <td>
-                                        <div class="d-flex justify-content-center gap-2">
-                                            <button class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-semibold" data-bs-toggle="modal" data-bs-target="#editSbuModal<?= $s['id']; ?>">
-                                                Edit
-                                            </button>
-                                            <a href="/sbu/projects/<?= $s['id']; ?>" class="btn btn-sm btn-warning px-3 rounded-pill text-dark fw-semibold">
-                                                Detail
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">
-                                    Belum ada data Subklasifikasi <strong>Non Jasa Konstruksi (NJK)</strong> pada perusahaan ini.
-                                </td>
-                            </tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-<?php else: ?>
-    <!-- DETAIL: DAFTAR SBU (KATEGORI TUNGGAL) -->
-    <div class="card card-custom">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center fw-bold text-uppercase" style="color: var(--inkindo-blue);">
-            <span>Daftar Subklasifikasi — <?= esc($defaultSingleJenis); ?></span>
-            <span class="badge rounded-pill px-3 py-1" style="background-color: var(--inkindo-blue); color: #fff;">
-                <?= count($sbus); ?> Subklasifikasi
-            </span>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead style="background-color: var(--inkindo-blue); color: white;">
-                        <tr class="text-center">
-                            <th class="py-3" width="5%">No</th>
-                            <th class="py-3">Subklasifikasi</th>
-                            <th class="py-3 text-start">Judul Subklasifikasi</th>
-                            <th class="py-3">Kualifikasi</th>
-                            <th class="py-3">Masa Berlaku</th>
-                            <th class="py-3">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php $i = 1; ?>
-                        <?php foreach($sbus as $s): ?>
-                            <tr class="text-center bg-white">
-                                <td class="fw-semibold"><?= $i++; ?></td>
-                                <td><span class="badge bg-dark fs-6"><?= esc($s['kode_kbli']); ?></span></td>
-                                <td class="text-start fw-semibold"><?= esc($s['judul_kbli']); ?></td>
-                                <td><span class="badge bg-secondary"><?= esc($s['kualifikasi']); ?></span></td>
-                                <td><?= !empty($s['masa_berlaku']) ? date('d-m-Y', strtotime($s['masa_berlaku'])) : '-'; ?></td>
-                                <td>
-                                    <div class="d-flex justify-content-center gap-2">
-                                        <button class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-semibold" data-bs-toggle="modal" data-bs-target="#editSbuModal<?= $s['id']; ?>">
-                                            Edit
-                                        </button>
-                                        <a href="/sbu/projects/<?= $s['id']; ?>" class="btn btn-sm btn-warning px-3 rounded-pill text-dark fw-semibold">
-                                            Detail
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                        <?php if (empty($sbus)): ?>
-                            <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">Belum ada data Subklasifikasi pada perusahaan ini.</td>
-                            </tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-<?php endif; ?>
-
-<!-- KUMPULAN MODAL EDIT SBU -->
-<?php foreach($sbus as $s): ?>
-    <div class="modal fade" id="editSbuModal<?= $s['id']; ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold">Edit Subklasifikasi - <?= esc($s['kode_kbli']); ?></h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form action="/sbu/update/<?= $s['id']; ?>" method="post">
-<?= csrf_field() ?>
-                    <div class="modal-body text-start">
-                        <?php if ($isBothJkNjk): ?>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Kategori Subklasifikasi SBU</label>
-                                <select class="form-select" name="jenis_sbu" required>
-                                    <option value="Jasa Konstruksi" <?= (($s['resolved_jenis_sbu'] ?? '') === 'Jasa Konstruksi') ? 'selected' : ''; ?>>Jasa Konstruksi (JK)</option>
-                                    <option value="Non Jasa Konstruksi" <?= (($s['resolved_jenis_sbu'] ?? '') === 'Non Jasa Konstruksi') ? 'selected' : ''; ?>>Non Jasa Konstruksi (NJK)</option>
-                                </select>
-                            </div>
-                        <?php else: ?>
-                            <input type="hidden" name="jenis_sbu" value="<?= esc($defaultSingleJenis); ?>">
-                        <?php endif; ?>
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label fw-semibold">Subklasifikasi</label>
-                                <input type="text" class="form-control" name="kode_kbli" id="editKodeKbli<?= $s['id']; ?>" value="<?= esc($s['kode_kbli']); ?>" placeholder="Ketik Subklasifikasi" required oninput="updateEditJudul(<?= $s['id']; ?>)">
-                            </div>
-                            <div class="col-md-8 mb-3">
-                                <label class="form-label fw-semibold">Judul Subklasifikasi</label>
-                                <input type="text" class="form-control" name="judul_kbli" id="editJudulKbli<?= $s['id']; ?>" value="<?= esc($s['judul_kbli']); ?>" placeholder="Ketik Judul Subklasifikasi" required>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-semibold">Kualifikasi SBU</label>
-                                <select class="form-select" name="kualifikasi" required>
-                                    <option value="Kecil" <?= ($s['kualifikasi'] == 'Kecil') ? 'selected' : ''; ?>>Kecil</option>
-                                    <option value="Menengah" <?= ($s['kualifikasi'] == 'Menengah') ? 'selected' : ''; ?>>Menengah</option>
-                                    <option value="Besar" <?= ($s['kualifikasi'] == 'Besar') ? 'selected' : ''; ?>>Besar</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-semibold">Masa Berlaku</label>
-                                <input type="date" class="form-control" name="masa_berlaku" value="<?= esc($s['masa_berlaku']); ?>" required>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer d-flex justify-content-between">
-                        <a href="/sbu/delete/<?= $s['id']; ?>" class="btn btn-outline-danger" onclick="return confirm('Apakah Anda yakin ingin menghapus Subklasifikasi ini beserta seluruh proyeknya?');">Hapus Subklasifikasi</a>
-                        <div>
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button type="submit" class="btn btn-primary px-4">Update Subklasifikasi</button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-<?php endforeach; ?>
-
 <script>
-    const dataKbli = {
-        'AR001': 'Jasa Arsitektural Bangunan Gedung dan non Hunian',
-        'AR002': 'Jasa Arsitektural Lainnya',
-        'AR003': 'Jasa Desain Interior Pada Bangunan Gedung dan Bangunan Sipil',
-        'RK001': 'Jasa Rekayasa Konstruksi Bangunan Gedung Hunian dan Nonhunian',
-        'RK002': 'Jasa Rekayasa Pekerjaan Teknik Sipil Sumber Daya Air',
-        'AL001': 'Jasa Pengembangan Pemanfaatan Ruang',
-        'AL002': 'Jasa Pengembangan Wilayah',
-        'AL003': 'Jasa Pengembangan',
-        'AL004': 'Jasa Pengembangan Lingkungan Bangunan dan Lanskap',
-        'PR101': 'Jasa Perencanaan dan Perancangan Perkotaan',
-        'PR102': 'Jasa Perencanaan Wilayah',
-        'PR103': 'Jasa Perencanaan dan Perancangan Lingkungan Bangunan dan Lansekap',
-        'PR104': 'jasa Pengembangan Pemanfaatan Ruang',
-        'PR201': 'Jasa Pengawas dan Pengendali Penataan Ruang',
-        '70209': 'Aktivitas Konsultasi Manajemen dan Bisnis Lainnya',
-        '70201': 'Aktivitas Konsultasi Manajemen dan Bisnis Pariwisata',
-        '70202': 'Aktivitas Konsultasi Manajemen dan Bisnis Industri',
-        '70203': 'Aktivitas Konsultasi Manajemen dan Bisnis Perdagangan'
-    };
+    const SBU_HIERARCHY = <?= json_encode($sbuHierarchy, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
-    // Untuk form tambah (auto-fill judul jika kode yang diketik ada di kamus dataKbli, tetap bisa diketik manual)
-    document.getElementById('kodeKbliSelect')?.addEventListener('input', function() {
-        const selected = this.value.trim().toUpperCase();
-        const judulInput = document.getElementById('judulKbliInput');
-        if(selected && dataKbli[selected]) {
-            judulInput.value = dataKbli[selected];
+    let selectedJenis = 'Jasa Konstruksi';
+    let selectedSectorCode = '';
+    let selectedSubKode = '';
+
+    const jenisSelect = document.getElementById('sbu_jenis_select');
+    const sectorLabel = document.getElementById('sbu_sector_label');
+    const sectorInput = document.getElementById('sbu_sector_input');
+    const sectorListEl = document.getElementById('sbu_sector_list');
+    const subLabel = document.getElementById('sbu_sub_label');
+    const subInput = document.getElementById('sbu_sub_input');
+    const subListEl = document.getElementById('sbu_sub_list');
+    const kodeHidden = document.getElementById('sbu_kode_hidden');
+    const judulHidden = document.getElementById('sbu_judul_hidden');
+    const autoPreview = document.getElementById('sbu_auto_preview');
+    const autoKodeBadge = document.getElementById('sbu_auto_kode_badge');
+    const autoKbliWrap = document.getElementById('sbu_auto_kbli_wrap');
+    const autoKbliVal = document.getElementById('sbu_auto_kbli_val');
+    const autoJudulVal = document.getElementById('sbu_auto_judul_val');
+
+    function escH(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function updateLabelsForJenis(jenis) {
+        if (jenis === 'Non Jasa Konstruksi') {
+            sectorLabel.innerHTML = '2. Pilih Bidang / Layanan <span class="text-danger">*</span>';
+            sectorInput.placeholder = 'Ketik judul bidang / layanan (cth: Transportasi, Survey, Manajemen)...';
+            subLabel.innerHTML = '3. Pilih Subbidang / Sublayanan <span class="text-danger">*</span>';
+            subInput.placeholder = selectedSectorCode ? 'Ketik judul subbidang / sublayanan...' : 'Pilih bidang / layanan terlebih dahulu...';
+        } else {
+            sectorLabel.innerHTML = '2. Pilih Sektor / Klasifikasi <span class="text-danger">*</span>';
+            sectorInput.placeholder = 'Ketik judul sektor (cth: Arsitektur, Rekayasa, Bangunan Gedung)...';
+            subLabel.innerHTML = '3. Pilih Subklasifikasi <span class="text-danger">*</span>';
+            subInput.placeholder = selectedSectorCode ? 'Ketik judul subklasifikasi...' : 'Pilih sektor terlebih dahulu...';
         }
+    }
+
+    function clearSubSelection() {
+        selectedSubKode = '';
+        subInput.value = '';
+        kodeHidden.value = '';
+        judulHidden.value = '';
+        autoPreview.classList.add('d-none');
+    }
+
+    function renderSectorDropdown(query = '') {
+        const sectors = SBU_HIERARCHY[selectedJenis] || [];
+        const q = query.trim().toLowerCase();
+        // Pencarian hanya berdasarkan JUDUL sektor/bidang (bukan kode)
+        const filtered = sectors.filter(s => !q || String(s.name || '').toLowerCase().includes(q));
+
+        if (filtered.length === 0) {
+            sectorListEl.innerHTML = '<div class="sbu-combo-empty">Tidak ada sektor / bidang yang cocok.</div>';
+            return;
+        }
+
+        let html = '';
+        let lastGroup = '';
+        filtered.forEach(s => {
+            if (s.group && s.group !== lastGroup) {
+                lastGroup = s.group;
+                html += `<div class="sbu-combo-group-hdr">${escH(s.group)}</div>`;
+            }
+            const isSel = s.code === selectedSectorCode ? 'is-selected' : '';
+            html += `<div class="sbu-combo-opt ${isSel}" data-code="${escH(s.code)}" data-name="${escH(s.name)}">${escH(s.name)}</div>`;
+        });
+        sectorListEl.innerHTML = html;
+
+        sectorListEl.querySelectorAll('.sbu-combo-opt').forEach(opt => {
+            opt.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                selectSector(opt.getAttribute('data-code'));
+                sectorListEl.classList.remove('is-open');
+            });
+        });
+    }
+
+    function selectSector(secCode, preserveSub = false) {
+        const sectors = SBU_HIERARCHY[selectedJenis] || [];
+        const found = sectors.find(s => s.code === secCode);
+        if (!found) {
+            selectedSectorCode = '';
+            sectorInput.value = '';
+            subInput.disabled = true;
+            if (!preserveSub) clearSubSelection();
+            updateLabelsForJenis(selectedJenis);
+            return;
+        }
+        selectedSectorCode = found.code;
+        sectorInput.value = found.name;
+        subInput.disabled = false;
+        updateLabelsForJenis(selectedJenis);
+        if (!preserveSub) {
+            clearSubSelection();
+            renderSubDropdown('');
+        }
+    }
+
+    function renderSubDropdown(query = '') {
+        const sectors = SBU_HIERARCHY[selectedJenis] || [];
+        const sec = sectors.find(s => s.code === selectedSectorCode);
+        const items = sec ? (sec.items || []) : [];
+        const q = query.trim().toLowerCase();
+        // Pencarian hanya berdasarkan JUDUL subklasifikasi/subbidang (bukan kode)
+        const filtered = items.filter(it => !q || String(it.judul || '').toLowerCase().includes(q));
+
+        if (filtered.length === 0) {
+            subListEl.innerHTML = '<div class="sbu-combo-empty">Tidak ada subklasifikasi / subbidang yang cocok.</div>';
+            return;
+        }
+
+        subListEl.innerHTML = filtered.map(it => {
+            const isSel = it.kode === selectedSubKode ? 'is-selected' : '';
+            return `<div class="sbu-combo-opt ${isSel}" data-kode="${escH(it.kode)}">${escH(it.judul)}</div>`;
+        }).join('');
+
+        subListEl.querySelectorAll('.sbu-combo-opt').forEach(opt => {
+            opt.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                selectSubItem(opt.getAttribute('data-kode'));
+                subListEl.classList.remove('is-open');
+            });
+        });
+    }
+
+    function selectSubItem(kode) {
+        const sectors = SBU_HIERARCHY[selectedJenis] || [];
+        const sec = sectors.find(s => s.code === selectedSectorCode);
+        const items = sec ? (sec.items || []) : [];
+        const item = items.find(it => it.kode === kode);
+        if (!item) {
+            clearSubSelection();
+            return;
+        }
+        selectedSubKode = item.kode;
+        subInput.value = item.judul;
+        kodeHidden.value = item.kode;
+        judulHidden.value = item.judul;
+        autoKodeBadge.textContent = item.kode;
+        autoJudulVal.textContent = item.judul;
+        if (item.kbli) {
+            autoKbliVal.textContent = item.kbli;
+            autoKbliWrap.classList.remove('d-none');
+        } else {
+            autoKbliWrap.classList.add('d-none');
+        }
+        autoPreview.classList.remove('d-none');
+    }
+
+    jenisSelect.addEventListener('change', () => {
+        selectedJenis = jenisSelect.value;
+        selectedSectorCode = '';
+        sectorInput.value = '';
+        subInput.disabled = true;
+        clearSubSelection();
+        updateLabelsForJenis(selectedJenis);
     });
 
-    function highlightJenisSbuCard() {
-        const rJk = document.getElementById('radio_jenis_jk');
-        const cJk = document.getElementById('card_jenis_jk');
-        const cNjk = document.getElementById('card_jenis_njk');
-        const kodeInput = document.getElementById('kodeKbliSelect');
-        if (!rJk || !cJk || !cNjk) return;
+    sectorInput.addEventListener('focus', () => {
+        renderSectorDropdown(sectorInput.value);
+        sectorListEl.classList.add('is-open');
+    });
+    sectorInput.addEventListener('input', () => {
+        selectedSectorCode = '';
+        subInput.disabled = true;
+        clearSubSelection();
+        renderSectorDropdown(sectorInput.value);
+        sectorListEl.classList.add('is-open');
+    });
+    sectorInput.addEventListener('blur', () => {
+        setTimeout(() => sectorListEl.classList.remove('is-open'), 150);
+    });
 
-        if (rJk.checked) {
-            cJk.style.borderColor = 'var(--inkindo-blue)';
-            cJk.style.boxShadow = '0 0 0 3px rgba(10, 100, 164, 0.12)';
-            cNjk.style.borderColor = '#dee2e6';
-            cNjk.style.boxShadow = 'none';
-            if (kodeInput) kodeInput.placeholder = 'Ketik Subklasifikasi JK (Contoh: AR001, RK001)';
+    subInput.addEventListener('focus', () => {
+        if (!selectedSectorCode) return;
+        renderSubDropdown(subInput.value);
+        subListEl.classList.add('is-open');
+    });
+    subInput.addEventListener('input', () => {
+        selectedSubKode = '';
+        kodeHidden.value = '';
+        judulHidden.value = '';
+        autoPreview.classList.add('d-none');
+        renderSubDropdown(subInput.value);
+        subListEl.classList.add('is-open');
+    });
+    subInput.addEventListener('blur', () => {
+        setTimeout(() => subListEl.classList.remove('is-open'), 150);
+    });
+
+    function openAddSbuModal(defaultJenis = 'Jasa Konstruksi', defaultSectorCode = '') {
+        document.getElementById('sbuModalForm').action = '/sbu/store';
+        document.getElementById('sbuModalTitle').innerHTML = '<i class="bi bi-award-fill text-primary me-2"></i>Tambah SBU Baru';
+        document.getElementById('sbuModalSubmitBtn').textContent = 'Simpan SBU';
+        document.getElementById('sbu_kualifikasi_select').value = 'Menengah';
+        document.getElementById('sbu_masa_berlaku_input').value = '';
+
+        selectedJenis = defaultJenis === 'Non Jasa Konstruksi' ? 'Non Jasa Konstruksi' : 'Jasa Konstruksi';
+        jenisSelect.value = selectedJenis;
+        updateLabelsForJenis(selectedJenis);
+
+        if (defaultSectorCode) {
+            selectSector(defaultSectorCode, false);
         } else {
-            cNjk.style.borderColor = '#0284c7';
-            cNjk.style.boxShadow = '0 0 0 3px rgba(2, 132, 199, 0.14)';
-            cJk.style.borderColor = '#dee2e6';
-            cJk.style.boxShadow = 'none';
-            if (kodeInput) kodeInput.placeholder = 'Ketik Subklasifikasi NJK (Contoh: 70201, 70209)';
+            selectedSectorCode = '';
+            sectorInput.value = '';
+            subInput.disabled = true;
+            clearSubSelection();
         }
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('sbuFormModal')).show();
     }
 
-    function openFormSbuWithJenis(jenis) {
-        const collapseEl = document.getElementById('collapseFormSbu');
-        const rJk = document.getElementById('radio_jenis_jk');
-        const rNjk = document.getElementById('radio_jenis_njk');
+    function openEditSbuModal(id, jenis, secCode, kode, judul, kualifikasi, masaBerlaku) {
+        document.getElementById('sbuModalForm').action = '/sbu/update/' + id;
+        document.getElementById('sbuModalTitle').innerHTML = '<i class="bi bi-pencil-square text-primary me-2"></i>Edit Data SBU';
+        document.getElementById('sbuModalSubmitBtn').textContent = 'Simpan Perubahan';
+        document.getElementById('sbu_kualifikasi_select').value = kualifikasi || 'Menengah';
+        document.getElementById('sbu_masa_berlaku_input').value = masaBerlaku || '';
 
-        if (jenis === 'Non Jasa Konstruksi' && rNjk) {
-            rNjk.checked = true;
-        } else if (rJk) {
-            rJk.checked = true;
-        }
-        highlightJenisSbuCard();
+        selectedJenis = jenis === 'Non Jasa Konstruksi' ? 'Non Jasa Konstruksi' : 'Jasa Konstruksi';
+        jenisSelect.value = selectedJenis;
+        updateLabelsForJenis(selectedJenis);
 
-        if (collapseEl && typeof bootstrap !== 'undefined') {
-            const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
-            bsCollapse.show();
-            setTimeout(() => document.getElementById('kodeKbliSelect')?.focus(), 250);
+        selectSector(secCode, true);
+        selectSubItem(kode);
+        if (!selectedSubKode && kode) {
+            // Fallback jika data lama
+            subInput.disabled = false;
+            subInput.value = judul;
+            kodeHidden.value = kode;
+            judulHidden.value = judul;
+            autoKodeBadge.textContent = kode;
+            autoJudulVal.textContent = judul;
+            autoKbliWrap.classList.add('d-none');
+            autoPreview.classList.remove('d-none');
         }
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('sbuFormModal')).show();
     }
 
-    // Untuk form edit
-    function updateEditJudul(id) {
-        const selectEl = document.getElementById('editKodeKbli' + id);
-        const inputEl = document.getElementById('editJudulKbli' + id);
-        if(selectEl && inputEl) {
-            const selected = selectEl.value.trim().toUpperCase();
-            if(selected && dataKbli[selected]) {
-                inputEl.value = dataKbli[selected];
-            }
+    function validateSbuFormSubmit() {
+        if (!kodeHidden.value || !judulHidden.value) {
+            alert('Silakan pilih Sektor/Bidang dan Subklasifikasi/Subbidang dari daftar dropdown terlebih dahulu.');
+            return false;
         }
+        return true;
     }
 </script>
 <?= $this->endSection() ?>

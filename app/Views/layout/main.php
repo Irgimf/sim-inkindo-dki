@@ -436,19 +436,50 @@
                 <?php endif; ?>
                 
                 <?php if(in_array(session()->get('role'), ['admin', 'user'], true)): ?>
+                <?php
+                    $unreadCompanyMsgCount = 0;
+                    try {
+                        $dbCompNav = \Config\Database::connect();
+                        if ($dbCompNav->tableExists('company_messages')) {
+                            if (session()->get('role') === 'admin') {
+                                $unreadCompanyMsgCount = (int) $dbCompNav->table('company_messages')->where('is_read', 0)->countAllResults();
+                            } else {
+                                $unreadCompanyMsgCount = (int) $dbCompNav->table('company_messages m')
+                                    ->join('companies c', 'c.id = m.company_id', 'inner')
+                                    ->where('c.user_id', session()->get('id'))
+                                    ->where('m.is_read', 0)
+                                    ->countAllResults();
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                    }
+                    $isPerusahaanMsgRoute = (strpos(uri_string(), 'perusahaan/messages') === 0);
+                    $isPerusahaanDataRoute = (strpos(uri_string(), 'perusahaan') === 0 && !$isPerusahaanMsgRoute);
+                ?>
                 <li>
                     <a href="#" class="dropdown-toggle" data-bs-toggle="collapse" data-bs-target="#anggotaCollapse" aria-expanded="<?= (strpos(uri_string(), 'perusahaan') === 0 || strpos(uri_string(), 'sbu') === 0) ? 'true' : 'false' ?>">
                         <i class="bi bi-person-badge-fill me-2 text-center" style="width: 20px;"></i> <span>Anggota</span>
+                        <?php if ($unreadCompanyMsgCount > 0): ?>
+                            <span class="badge rounded-pill bg-primary ms-2" style="font-size: 10.5px;"><?= $unreadCompanyMsgCount; ?></span>
+                        <?php endif; ?>
                     </a>
                     <ul class="treeview-menu collapse <?= (strpos(uri_string(), 'perusahaan') === 0 || strpos(uri_string(), 'sbu') === 0) ? 'show' : '' ?>" id="anggotaCollapse">
                         <li>
-                            <a href="/perusahaan" class="<?= (strpos(uri_string(), 'perusahaan') === 0) ? 'active' : '' ?>">
+                            <a href="/perusahaan" class="<?= $isPerusahaanDataRoute ? 'active' : '' ?>">
                                 <i class="bi bi-building me-2"></i> Data Perusahaan
                             </a>
                         </li>
                         <li>
                             <a href="/sbu" class="<?= (strpos(uri_string(), 'sbu') === 0) ? 'active' : '' ?>">
                                 <i class="bi bi-card-checklist me-2"></i> Data SBU
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/perusahaan/messages" class="<?= $isPerusahaanMsgRoute ? 'active' : '' ?>">
+                                <i class="bi bi-envelope-paper-fill me-2"></i> Pesan Masuk
+                                <?php if ($unreadCompanyMsgCount > 0): ?>
+                                    <span class="badge rounded-pill bg-primary ms-auto" style="font-size: 11px;"><?= $unreadCompanyMsgCount; ?></span>
+                                <?php endif; ?>
                             </a>
                         </li>
                     </ul>

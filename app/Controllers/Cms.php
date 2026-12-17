@@ -122,9 +122,7 @@ class Cms extends BaseController
                 $defaultPhrases = [
                     ['teks' => 'Selamat Datang', 'urutan' => 1, 'is_active' => 1, 'created_at' => $now, 'updated_at' => $now],
                     ['teks' => 'DPP INKINDO DKI Jakarta', 'urutan' => 2, 'is_active' => 1, 'created_at' => $now, 'updated_at' => $now],
-                    ['teks' => 'Ekosistem Konsultansi Digital', 'urutan' => 3, 'is_active' => 1, 'created_at' => $now, 'updated_at' => $now],
-                    ['teks' => 'Solusi Jasa Konsultansi Terpercaya', 'urutan' => 4, 'is_active' => 1, 'created_at' => $now, 'updated_at' => $now],
-                    ['teks' => 'Integritas, Inovasi & Profesionalisme', 'urutan' => 5, 'is_active' => 1, 'created_at' => $now, 'updated_at' => $now],
+                    ['teks' => '#GERCEP', 'urutan' => 3, 'is_active' => 1, 'created_at' => $now, 'updated_at' => $now],
                 ];
                 $db->table('cms_hero_phrases')->insertBatch($defaultPhrases);
             }

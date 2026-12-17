@@ -1168,18 +1168,78 @@
         }
     }
 
+    const TENTANG_FILE_TO_CROP_MAP = {
+        cropped_hero_image: 'file_hero_image',
+        cropped_sejarah_image: 'file_sejarah_image',
+        cropped_visimisi_bg_image: 'file_visimisi_bg',
+    };
+
+    function encodeTentangCanvas(canvas, preferPng = false) {
+        if (preferPng) {
+            const pngUrl = canvas.toDataURL('image/png');
+            if (pngUrl.length <= 2800000) {
+                return pngUrl;
+            }
+        }
+        const webpUrl = canvas.toDataURL('image/webp', 0.88);
+        if (webpUrl.startsWith('data:image/webp') && webpUrl.length <= 2800000) {
+            return webpUrl;
+        }
+        return canvas.toDataURL('image/jpeg', 0.86);
+    }
+
+    function compressTentangDataUrl(rawDataUrl, preferPng = false, callback) {
+        const img = new Image();
+        img.onload = function () {
+            const maxDim = 1920;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, w);
+            canvas.height = Math.max(1, h);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            callback(encodeTentangCanvas(canvas, preferPng));
+        };
+        img.onerror = function () {
+            callback(rawDataUrl);
+        };
+        img.src = rawDataUrl;
+    }
+
     function handleTentangFileSelect(fileInput, previewImgId, croppedHiddenId) {
         const file = fileInput.files && fileInput.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = function (e) {
+            const rawDataUrl = e.target.result;
             const prev = document.getElementById(previewImgId);
-            if (prev) {
-                prev.src = e.target.result;
-                prev.setAttribute('data-raw-src', e.target.result);
-            }
             const hidden = document.getElementById(croppedHiddenId);
-            if (hidden) hidden.value = '';
+            const preferPng = (file.type === 'image/png' && file.size <= 2 * 1024 * 1024);
+
+            // Selalu optimasi ukuran agar aman terhadap batas POST server & tetap tajam
+            if (file.size > 1.5 * 1024 * 1024) {
+                compressTentangDataUrl(rawDataUrl, preferPng, function (optimizedUrl) {
+                    if (prev) {
+                        prev.src = optimizedUrl;
+                        prev.setAttribute('data-raw-src', optimizedUrl);
+                    }
+                    if (hidden) hidden.value = optimizedUrl;
+                    // Kosongkan input file mentah agar file besar puluhan MB tidak ikut terkirim ulang
+                    fileInput.value = '';
+                });
+            } else {
+                if (prev) {
+                    prev.src = rawDataUrl;
+                    prev.setAttribute('data-raw-src', rawDataUrl);
+                }
+                if (hidden) hidden.value = '';
+            }
         };
         reader.readAsDataURL(file);
     }
@@ -1245,11 +1305,16 @@
         if (activeCropPreviewId && activeCropHiddenId) {
             const prev = document.getElementById(activeCropPreviewId);
             const hidden = document.getElementById(activeCropHiddenId);
-            if (prev) {
-                const rawSrc = prev.getAttribute('data-raw-src');
-                if (rawSrc) prev.src = rawSrc;
+            const rawSrc = prev ? (prev.getAttribute('data-raw-src') || '') : '';
+            if (prev && rawSrc) {
+                prev.src = rawSrc;
             }
-            if (hidden) hidden.value = '';
+            if (hidden) {
+                const matchingFileId = TENTANG_FILE_TO_CROP_MAP[activeCropHiddenId];
+                const fileEl = matchingFileId ? document.getElementById(matchingFileId) : null;
+                const hasRawFile = Boolean(fileEl && fileEl.files && fileEl.files.length > 0);
+                hidden.value = (!hasRawFile && rawSrc.startsWith('data:image/')) ? rawSrc : '';
+            }
         }
         const modalEl = document.getElementById('tentangCropModal');
         bootstrap.Modal.getOrCreateInstance(modalEl).hide();
@@ -1329,15 +1394,20 @@
         const targetImg = document.getElementById('tentangCropImgTarget');
         const srcLower = targetImg ? (targetImg.src || '').toLowerCase() : '';
         const isPng = srcLower.startsWith('data:image/png') || srcLower.endsWith('.png');
-        const mime = isPng ? 'image/png' : 'image/jpeg';
 
-        const canvas = tentangCropper.getCroppedCanvas({ maxWidth: 2000, maxHeight: 2000 });
+        const canvas = tentangCropper.getCroppedCanvas({ maxWidth: 1920, maxHeight: 1920 });
         if (canvas) {
-            const dataUrl = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL(mime, 0.92);
+            const dataUrl = encodeTentangCanvas(canvas, isPng);
             const prev = document.getElementById(activeCropPreviewId);
             const hidden = document.getElementById(activeCropHiddenId);
             if (prev) prev.src = dataUrl;
             if (hidden) hidden.value = dataUrl;
+
+            const matchingFileId = TENTANG_FILE_TO_CROP_MAP[activeCropHiddenId];
+            if (matchingFileId) {
+                const fileEl = document.getElementById(matchingFileId);
+                if (fileEl) fileEl.value = '';
+            }
         }
         const modalEl = document.getElementById('tentangCropModal');
         bootstrap.Modal.getOrCreateInstance(modalEl).hide();
