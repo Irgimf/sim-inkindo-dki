@@ -136,7 +136,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2 flex-wrap gap-3">
     <div>
         <h3 class="fw-bold mb-1" style="color: var(--inkindo-blue);">Admin CMS — Halaman Utama (Beranda)</h3>
-        <p class="text-muted small mb-0">Kelola <strong>Teks Bergerak</strong>, <strong>Banner Utama (Hero Carousel)</strong>, <strong>Gambar Background Utama</strong>, <strong>3 Berita Pilihan</strong>, serta <strong>8 Publikasi Beranda (Grid 4×2)</strong> di WebProfile (`index.html`).</p>
+        <p class="text-muted small mb-0">Kelola <strong>Banner Utama (Hero Carousel)</strong>, <strong>Gambar Background Utama</strong>, <strong>3 Berita Pilihan</strong>, serta <strong>8 Publikasi Beranda (Grid 4×2)</strong> di WebProfile (`index.html`).</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         <a href="<?= esc(rtrim(config('App')->webProfileURL, '/')); ?>/index.html" target="_blank" class="btn btn-outline-primary rounded-pill px-3 fw-semibold">
@@ -159,83 +159,13 @@
     </div>
 <?php endif; ?>
 
-<!-- ================= SEKSI 1: TEKS BERGERAK DI ATAS BANNER UTAMA ================= -->
+<!-- ================= SEKSI 1: BANNER UTAMA (HERO CAROUSEL) ================= -->
 <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: #ffffff; border-left: 5px solid var(--inkindo-blue) !important;">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
             <div>
                 <h5 class="fw-bold mb-1 text-dark">
-                    <i class="bi bi-input-cursor-text text-primary me-2"></i>1. Pengaturan Teks Bergerak di Atas Banner Utama (Animasi Mengetik)
-                </h5>
-                <p class="text-muted small mb-0">
-                    Kelola daftar kalimat sambutan interaktif yang muncul bergantian dengan efek mengetik tepat di atas kotak Banner Utama pada beranda.
-                </p>
-            </div>
-            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" style="background-color: var(--inkindo-blue); border: none;" onclick="openPhraseModal()">
-                <i class="bi bi-plus-circle me-1"></i> Tambah Teks Bergerak
-            </button>
-        </div>
-
-        <!-- Pratinjau Live Simulasi Animasi Mengetik -->
-        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);">
-            <div style="border-bottom: 1.5px solid rgba(255,255,255,0.65); padding-bottom: 6px; min-width: 0; width: 100%; flex: 1;">
-                <span class="badge bg-white bg-opacity-10 text-white-50 mb-1" style="font-size: 10px;">PRATINJAU EFEK MENGETIK DI ATAS BANNER</span>
-                <div class="text-white fw-bold" style="font-size: 22px; letter-spacing: -0.3px; text-shadow: 0 2px 8px rgba(0,0,0,0.5);">
-                    <span id="cms_live_typing_preview">Selamat Datang</span><span class="text-info ms-1" style="animation: cmsBlink 0.9s infinite;">|</span>
-                </div>
-            </div>
-            <span class="badge bg-light text-dark rounded-pill px-3 py-1.5">
-                Total: <?= count($phrases ?? []); ?> Kalimat
-            </span>
-        </div>
-
-        <div class="row g-2">
-            <?php foreach (($phrases ?? []) as $idx => $p): ?>
-                <?php
-                    $pActive = (int)($p['is_active'] ?? 1) === 1;
-                    $pJson = htmlspecialchars(json_encode([
-                        'id'        => (int)$p['id'],
-                        'teks'      => (string)($p['teks'] ?? ''),
-                        'urutan'    => (int)($p['urutan'] ?? ($idx + 1)),
-                        'is_active' => $pActive ? 1 : 0,
-                    ]), ENT_QUOTES, 'UTF-8');
-                ?>
-                <div class="col-md-6 col-lg-4">
-                    <div class="p-2.5 px-3 rounded-3 border d-flex align-items-center justify-content-between gap-2 h-100" style="background: #f8fafc; border-color: #e2e8f0 !important; <?= !$pActive ? 'opacity: 0.6;' : ''; ?>">
-                        <div class="d-flex align-items-center gap-2 text-truncate">
-                            <span class="badge bg-primary rounded-pill">#<?= (int)($p['urutan'] ?? ($idx + 1)); ?></span>
-                            <div class="text-truncate">
-                                <div class="fw-bold text-dark small text-truncate" title="<?= esc($p['teks']); ?>"><?= esc($p['teks']); ?></div>
-                                <small class="<?= $pActive ? 'text-success' : 'text-muted'; ?>" style="font-size: 11px;">
-                                    <i class="bi <?= $pActive ? 'bi-check-circle-fill' : 'bi-eye-slash'; ?>"></i> <?= $pActive ? 'Aktif' : 'Nonaktif'; ?>
-                                </small>
-                            </div>
-                        </div>
-                        <div class="d-flex gap-1 flex-shrink-0">
-                            <button type="button" class="btn btn-sm btn-warning text-white rounded-pill px-2.5 py-1" onclick='openPhraseModal(<?= $pJson; ?>)' title="Edit Teks">
-                                <i class="bi bi-pencil-square"></i>
-                            </button>
-                            <a href="/cms/phrase/toggle/<?= (int)$p['id']; ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="<?= $pActive ? 'Nonaktifkan' : 'Aktifkan'; ?>">
-                                <i class="bi <?= $pActive ? 'bi-eye-slash' : 'bi-eye'; ?>"></i>
-                            </a>
-                            <a href="/cms/phrase/delete/<?= (int)$p['id']; ?>" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" onclick="return confirm('Hapus teks bergerak ini?');" title="Hapus Teks">
-                                <i class="bi bi-trash"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</div>
-
-<!-- ================= SEKSI 2: BANNER UTAMA (HERO CAROUSEL) ================= -->
-<div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: #ffffff; border-left: 5px solid var(--inkindo-blue) !important;">
-    <div class="card-body p-4">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
-            <div>
-                <h5 class="fw-bold mb-1 text-dark">
-                    <i class="bi bi-images text-primary me-2"></i>2. Pengaturan Banner Utama (Hero Carousel)
+                    <i class="bi bi-images text-primary me-2"></i>1. Pengaturan Banner Utama (Hero Carousel)
                 </h5>
                 <p class="text-muted small mb-0">
                     Kelola slide banner yang tampil pada kotak utama di bagian atas beranda (`index.html`). Anda dapat <strong>mengunggah gambar &amp; menulis teks sendiri</strong> (dilengkapi fitur <strong>Crop / Penyesuaian Posisi Gambar</strong>) atau <strong>mengambil dari konten Berita &amp; Informasi</strong> yang sudah ada.
@@ -329,13 +259,13 @@
     </div>
 </div>
 
-<!-- ================= SEKSI 3: GAMBAR BACKGROUND UTAMA WEB (HERO BACKGROUND CRUD) ================= -->
+<!-- ================= SEKSI 2: GAMBAR BACKGROUND UTAMA WEB (HERO BACKGROUND CRUD) ================= -->
 <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: #ffffff; border-left: 5px solid var(--inkindo-blue) !important;">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
             <div>
                 <h5 class="fw-bold mb-1 text-dark">
-                    <i class="bi bi-aspect-ratio text-primary me-2"></i>3. Pengaturan Gambar Background Utama Beranda (Hero Background)
+                    <i class="bi bi-aspect-ratio text-primary me-2"></i>2. Pengaturan Gambar Background Utama Beranda (Hero Background)
                 </h5>
                 <p class="text-muted small mb-0">
                     Kelola daftar gambar latar belakang penuh (<em>full-screen background</em>) di halaman utama WebProfile yang otomatis berganti secara berkala di belakang Banner Utama.
@@ -404,13 +334,13 @@
     </div>
 </div>
 
-<!-- ================= SEKSI 4: 3 BERITA PILIHAN DI HALAMAN UTAMA ================= -->
+<!-- ================= SEKSI 3: 3 BERITA PILIHAN DI HALAMAN UTAMA ================= -->
 <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-left: 5px solid var(--inkindo-blue) !important;">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
             <div>
                 <h5 class="fw-bold mb-1 text-dark">
-                    <i class="bi bi-layout-wtf text-primary me-2"></i>4. Pengaturan Berita Pilihan di Halaman Utama (3 Konten Utama)
+                    <i class="bi bi-layout-wtf text-primary me-2"></i>3. Pengaturan Berita Pilihan di Halaman Utama (3 Konten Utama)
                 </h5>
                 <p class="text-muted small mb-0">Pilih 3 konten dari Berita &amp; Informasi yang akan ditampilkan pada seksi <strong>Berita &amp; Informasi</strong> di halaman utama (`index.html`). Setiap kartu di beranda otomatis dapat diklik menuju halaman detailnya.</p>
             </div>
@@ -498,13 +428,13 @@
     </div>
 </div>
 
-<!-- ================= SEKSI 5: 8 PUBLIKASI DI HALAMAN UTAMA (GRID 4x2) ================= -->
+<!-- ================= SEKSI 4: 8 PUBLIKASI DI HALAMAN UTAMA (GRID 4x2) ================= -->
 <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-left: 5px solid var(--inkindo-blue) !important;">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
             <div>
                 <h5 class="fw-bold mb-1 text-dark">
-                    <i class="bi bi-grid-3x2-gap-fill text-primary me-2"></i>5. Pengaturan Publikasi di Halaman Utama (Layout 4×2 — 8 Konten)
+                    <i class="bi bi-grid-3x2-gap-fill text-primary me-2"></i>4. Pengaturan Publikasi di Halaman Utama (Layout 4×2 — 8 Konten)
                 </h5>
                 <p class="text-muted small mb-0">
                     Pilih hingga 8 konten yang akan ditampilkan pada seksi <strong>Publikasi</strong> (4 ke samping × 2 ke bawah) tepat di bawah Berita &amp; Informasi di halaman utama (`index.html`). Slot yang dibiarkan kosong akan otomatis terisi dengan Publikasi terbaru.
@@ -569,51 +499,7 @@
     </div>
 </div>
 
-<!-- ================= MODAL 1: TAMBAH / EDIT TEKS BERGERAK ================= -->
-<div class="modal fade" id="phraseModal" tabindex="-1" aria-labelledby="phraseModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <form action="/cms/phrase/save" method="post" class="modal-content border-0 shadow-lg modal-scrollable-form" style="border-radius: 16px;">
-<?= csrf_field() ?>
-            <div class="modal-header border-bottom px-4 py-3" style="background: #f8fafc;">
-                <div>
-                    <h5 class="modal-title fw-bold text-dark mb-0" id="phraseModalLabel">
-                        <i class="bi bi-input-cursor-text text-primary me-2"></i>Tambah Teks Bergerak
-                    </h5>
-                    <small class="text-muted">Kalimat ini akan ditampilkan dengan efek mengetik di atas Banner Utama.</small>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4">
-                <input type="hidden" name="phrase_id" id="pm_phrase_id" value="0">
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small text-dark mb-1">Kalimat / Teks Bergerak <span class="text-danger">*</span></label>
-                    <input type="text" name="teks" id="pm_teks" class="form-control" placeholder="Contoh: Solusi Jasa Konsultansi Terpercaya" required>
-                </div>
-                <div class="row g-3">
-                    <div class="col-6">
-                        <label class="form-label fw-semibold small text-dark mb-1">Urutan Tampil</label>
-                        <input type="number" name="urutan" id="pm_urutan" class="form-control" min="1" max="50" value="1">
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label fw-semibold small text-dark mb-1">Status</label>
-                        <select name="is_active" id="pm_is_active" class="form-select">
-                            <option value="1">Aktif Tampil</option>
-                            <option value="0">Nonaktif</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer border-top px-4 py-3" style="background: #f8fafc;">
-                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" style="background-color: var(--inkindo-blue); border: none;">
-                    <i class="bi bi-check2-circle me-1"></i> Simpan Teks Bergerak
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- ================= MODAL 2: TAMBAH / EDIT BANNER UTAMA + CROP GAMBAR (SCROLLABLE PENUH) ================= -->
+<!-- ================= MODAL: TAMBAH / EDIT BANNER UTAMA + CROP GAMBAR (SCROLLABLE PENUH) ================= -->
 <div class="modal fade" id="bannerModal" tabindex="-1" aria-labelledby="bannerModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <form action="/cms/banner/save" method="post" enctype="multipart/form-data" id="bannerForm" class="modal-content border-0 shadow-lg modal-scrollable-form" style="border-radius: 16px;">
@@ -1039,57 +925,7 @@ var bgCropper = null;
 var currentRawImageSrc = '/cms/webAsset/assets/hero-bg.jpg';
 var currentBgRawSrc = '/cms/webAsset/assets/jakartahome1.jpg';
 
-/* ---------- Simulasi Live Typing di Halaman CMS ---------- */
-(function() {
-    var cmsPhrases = <?= json_encode(array_values(array_map(fn($r) => $r['teks'], array_filter($phrases ?? [], fn($r) => (int)($r['is_active'] ?? 1) === 1)))); ?>;
-    if (!cmsPhrases || !cmsPhrases.length) {
-        cmsPhrases = ['Selamat Datang', 'DPP INKINDO DKI Jakarta'];
-    }
-    var el = document.getElementById('cms_live_typing_preview');
-    if (!el) return;
-    var pIdx = 0;
-    var cIdx = cmsPhrases[0].length;
-    var isDel = true;
-    el.textContent = cmsPhrases[0];
-
-    function stepType() {
-        var word = cmsPhrases[pIdx] || '';
-        el.textContent = word.slice(0, cIdx);
-        var delay = isDel ? 40 : 80;
-        if (!isDel && cIdx === word.length) {
-            delay = 2000;
-            isDel = true;
-        } else if (isDel && cIdx === 0) {
-            isDel = false;
-            pIdx = (pIdx + 1) % cmsPhrases.length;
-            delay = 400;
-        } else {
-            cIdx += isDel ? -1 : 1;
-        }
-        setTimeout(stepType, delay);
-    }
-    setTimeout(stepType, 1800);
-})();
-
-/* ---------- Modal 1: Teks Bergerak ---------- */
-function openPhraseModal(data) {
-    if (data && data.id) {
-        document.getElementById('phraseModalLabel').innerHTML = '<i class="bi bi-pencil-square text-primary me-2"></i>Edit Teks Bergerak #' + data.urutan;
-        document.getElementById('pm_phrase_id').value = data.id;
-        document.getElementById('pm_teks').value = data.teks || '';
-        document.getElementById('pm_urutan').value = data.urutan || 1;
-        document.getElementById('pm_is_active').value = String(data.is_active ?? 1);
-    } else {
-        document.getElementById('phraseModalLabel').innerHTML = '<i class="bi bi-plus-circle text-primary me-2"></i>Tambah Teks Bergerak Baru';
-        document.getElementById('pm_phrase_id').value = '0';
-        document.getElementById('pm_teks').value = '';
-        document.getElementById('pm_urutan').value = '<?= count($phrases ?? []) + 1; ?>';
-        document.getElementById('pm_is_active').value = '1';
-    }
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('phraseModal')).show();
-}
-
-/* ---------- Modal 2: Banner Utama ---------- */
+/* ---------- Modal: Banner Utama ---------- */
 function switchBannerMode(mode) {
     var radioCustom = document.getElementById('radio_mode_custom');
     var radioBerita = document.getElementById('radio_mode_berita');
