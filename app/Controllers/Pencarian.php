@@ -10,12 +10,22 @@ class Pencarian extends BaseController
 {
     private function extractCompletionKey(array $exp): string
     {
+        $bast = trim((string) ($exp['tgl_bast'] ?? ''));
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $bast, $m)) {
+            return $m[1] . $m[2] . $m[3];
+        }
+
         $end = trim((string) ($exp['tanggal_selesai'] ?? ''));
         if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $end, $m)) {
             return $m[1] . $m[2] . $m[3];
         }
         if (preg_match('/^(\d{4})-(\d{2})$/', $end, $m)) {
             return $m[1] . $m[2] . '31';
+        }
+
+        $kontrak = trim((string) ($exp['tgl_kontrak'] ?? ''));
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $kontrak, $m)) {
+            return $m[1] . $m[2] . $m[3];
         }
 
         $start = trim((string) ($exp['tanggal_mulai'] ?? ''));

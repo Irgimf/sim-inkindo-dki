@@ -47,34 +47,6 @@ class Perusahaan extends BaseController
         return $relativePath;
     }
 
-    private function handleExperienceImageUpload($file): ?string
-    {
-        if (!$file || !$file->isValid() || $file->hasMoved()) {
-            return null;
-        }
-        $ext = strtolower((string) $file->getClientExtension());
-        $mime = strtolower((string) $file->getMimeType());
-        $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
-        $allowedMime = ['image/jpeg', 'image/png', 'image/webp'];
-        if (!in_array($ext, $allowedExt, true) || !in_array($mime, $allowedMime, true)) {
-            return null;
-        }
-        if ($file->getSize() <= 0 || $file->getSize() > 5 * 1024 * 1024 || @getimagesize($file->getTempName()) === false) {
-            return null;
-        }
-        $dir = FCPATH . 'cms_uploads' . DIRECTORY_SEPARATOR . 'companies' . DIRECTORY_SEPARATOR . 'experiences';
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0755, true);
-        }
-        $newName = 'exp_' . bin2hex(random_bytes(12)) . '.' . $ext;
-        $file->move($dir, $newName);
-        $fullPath = $dir . DIRECTORY_SEPARATOR . $newName;
-        $optimizedPath = $this->optimizeToWebp($fullPath);
-        $relativePath = 'cms_uploads/companies/experiences/' . basename($optimizedPath);
-        $this->syncFileToInkindoWeb($relativePath);
-        return $relativePath;
-    }
-
     private function handlePdfUpload($file): ?string
     {
         if (!$file || !$file->isValid() || $file->hasMoved()) {
@@ -234,12 +206,20 @@ class Perusahaan extends BaseController
 
         usort($experiences, static function (array $a, array $b): int {
             $extractKey = static function (array $row): string {
+                $bast = trim((string) ($row['tgl_bast'] ?? ''));
+                if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $bast, $m)) {
+                    return $m[1] . $m[2] . $m[3];
+                }
                 $end = trim((string) ($row['tanggal_selesai'] ?? ''));
                 if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $end, $m)) {
                     return $m[1] . $m[2] . $m[3];
                 }
                 if (preg_match('/^(\d{4})-(\d{2})$/', $end, $m)) {
                     return $m[1] . $m[2] . '31';
+                }
+                $kontrak = trim((string) ($row['tgl_kontrak'] ?? ''));
+                if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $kontrak, $m)) {
+                    return $m[1] . $m[2] . $m[3];
                 }
                 $start = trim((string) ($row['tanggal_mulai'] ?? ''));
                 if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $start, $m)) {
@@ -469,25 +449,28 @@ class Perusahaan extends BaseController
             return redirect()->to('/perusahaan/edit/' . (int) $companyId . '#pengalaman-section');
         }
 
-        $gambarPath = $this->handleExperienceImageUpload($this->request->getFile('gambar_file'));
-        $period = $this->buildExperiencePeriodMeta(
-            (string) $this->request->getPost('tanggal_mulai'),
-            (string) $this->request->getPost('tanggal_selesai')
-        );
+        $tglKontrak = trim((string) $this->request->getPost('tgl_kontrak'));
+        $tglBast    = trim((string) $this->request->getPost('tgl_bast'));
+        $period     = $this->buildExperiencePeriodMeta($tglKontrak, $tglBast);
 
         $this->experienceModel->insert([
-            'company_id'      => (int) $companyId,
-            'sbu_id'          => $sbuRes['sbu_id'],
-            'nama_pekerjaan'  => $namaPekerjaan,
-            'pemberi_tugas'   => trim((string) $this->request->getPost('pemberi_tugas')) ?: null,
-            'lokasi'          => trim((string) $this->request->getPost('lokasi')) ?: null,
-            'nilai_proyek'    => trim((string) $this->request->getPost('nilai_proyek')) ?: null,
-            'tanggal_mulai'   => $period['tanggal_mulai'],
-            'tanggal_selesai' => $period['tanggal_selesai'],
-            'tahun_proyek'    => $period['tahun_proyek'],
-            'lama_proyek'     => $period['lama_proyek'],
-            'deskripsi'       => trim((string) $this->request->getPost('deskripsi')) ?: null,
-            'gambar'          => $gambarPath,
+            'company_id'           => (int) $companyId,
+            'sbu_id'               => $sbuRes['sbu_id'],
+            'nama_pekerjaan'       => $namaPekerjaan,
+            'lokasi'               => trim((string) $this->request->getPost('lokasi')) ?: null,
+            'pemberi_tugas'        => trim((string) $this->request->getPost('pemberi_tugas')) ?: null,
+            'alamat_pemberi_tugas' => trim((string) $this->request->getPost('alamat_pemberi_tugas')) ?: null,
+            'no_kontrak'           => trim((string) $this->request->getPost('no_kontrak')) ?: null,
+            'tgl_kontrak'          => $tglKontrak !== '' ? $tglKontrak : null,
+            'no_bast'              => trim((string) $this->request->getPost('no_bast')) ?: null,
+            'tgl_bast'             => $tglBast !== '' ? $tglBast : null,
+            'nilai_proyek'         => trim((string) $this->request->getPost('nilai_proyek')) ?: null,
+            'tanggal_mulai'        => $period['tanggal_mulai'],
+            'tanggal_selesai'      => $period['tanggal_selesai'],
+            'tahun_proyek'         => $period['tahun_proyek'],
+            'lama_proyek'          => $period['lama_proyek'],
+            'deskripsi'            => null,
+            'gambar'               => null,
         ]);
 
         session()->setFlashdata('pesan', 'Pengalaman perusahaan berhasil ditambahkan.');
@@ -517,32 +500,27 @@ class Perusahaan extends BaseController
             return redirect()->to('/perusahaan/edit/' . (int) $company['id'] . '#pengalaman-section');
         }
 
-        $gambarPath = $exp['gambar'] ?? null;
-        if ($this->request->getPost('remove_gambar')) {
-            $gambarPath = null;
-        }
-        $uploadedImg = $this->handleExperienceImageUpload($this->request->getFile('gambar_file'));
-        if ($uploadedImg !== null) {
-            $gambarPath = $uploadedImg;
-        }
-
-        $period = $this->buildExperiencePeriodMeta(
-            (string) $this->request->getPost('tanggal_mulai'),
-            (string) $this->request->getPost('tanggal_selesai')
-        );
+        $tglKontrak = trim((string) $this->request->getPost('tgl_kontrak'));
+        $tglBast    = trim((string) $this->request->getPost('tgl_bast'));
+        $period     = $this->buildExperiencePeriodMeta($tglKontrak, $tglBast);
 
         $this->experienceModel->update((int) $id, [
-            'sbu_id'          => $sbuRes['sbu_id'],
-            'nama_pekerjaan'  => $namaPekerjaan,
-            'pemberi_tugas'   => trim((string) $this->request->getPost('pemberi_tugas')) ?: null,
-            'lokasi'          => trim((string) $this->request->getPost('lokasi')) ?: null,
-            'nilai_proyek'    => trim((string) $this->request->getPost('nilai_proyek')) ?: null,
-            'tanggal_mulai'   => $period['tanggal_mulai'],
-            'tanggal_selesai' => $period['tanggal_selesai'],
-            'tahun_proyek'    => $period['tahun_proyek'],
-            'lama_proyek'     => $period['lama_proyek'],
-            'deskripsi'       => trim((string) $this->request->getPost('deskripsi')) ?: null,
-            'gambar'          => $gambarPath,
+            'sbu_id'               => $sbuRes['sbu_id'],
+            'nama_pekerjaan'       => $namaPekerjaan,
+            'lokasi'               => trim((string) $this->request->getPost('lokasi')) ?: null,
+            'pemberi_tugas'        => trim((string) $this->request->getPost('pemberi_tugas')) ?: null,
+            'alamat_pemberi_tugas' => trim((string) $this->request->getPost('alamat_pemberi_tugas')) ?: null,
+            'no_kontrak'           => trim((string) $this->request->getPost('no_kontrak')) ?: null,
+            'tgl_kontrak'          => $tglKontrak !== '' ? $tglKontrak : null,
+            'no_bast'              => trim((string) $this->request->getPost('no_bast')) ?: null,
+            'tgl_bast'             => $tglBast !== '' ? $tglBast : null,
+            'nilai_proyek'         => trim((string) $this->request->getPost('nilai_proyek')) ?: null,
+            'tanggal_mulai'        => $period['tanggal_mulai'],
+            'tanggal_selesai'      => $period['tanggal_selesai'],
+            'tahun_proyek'         => $period['tahun_proyek'],
+            'lama_proyek'          => $period['lama_proyek'],
+            'deskripsi'            => null,
+            'gambar'               => null,
         ]);
 
         session()->setFlashdata('pesan', 'Pengalaman perusahaan berhasil diperbarui.');

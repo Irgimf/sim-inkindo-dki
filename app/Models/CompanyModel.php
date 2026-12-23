@@ -167,7 +167,12 @@ class CompanyModel extends Model
                         `sbu_id` INT UNSIGNED NULL DEFAULT NULL,
                         `nama_pekerjaan` VARCHAR(255) NOT NULL,
                         `pemberi_tugas` VARCHAR(255) NULL DEFAULT NULL,
+                        `alamat_pemberi_tugas` TEXT NULL DEFAULT NULL,
                         `lokasi` VARCHAR(150) NULL DEFAULT NULL,
+                        `no_kontrak` VARCHAR(150) NULL DEFAULT NULL,
+                        `tgl_kontrak` VARCHAR(30) NULL DEFAULT NULL,
+                        `no_bast` VARCHAR(150) NULL DEFAULT NULL,
+                        `tgl_bast` VARCHAR(30) NULL DEFAULT NULL,
                         `nilai_proyek` VARCHAR(150) NULL DEFAULT NULL,
                         `tanggal_mulai` VARCHAR(20) NULL DEFAULT NULL,
                         `tanggal_selesai` VARCHAR(20) NULL DEFAULT NULL,
@@ -207,6 +212,21 @@ class CompanyModel extends Model
             } else {
                 if (!$db->fieldExists('sbu_id', 'company_experiences')) {
                     $db->query("ALTER TABLE `company_experiences` ADD COLUMN `sbu_id` INT UNSIGNED NULL DEFAULT NULL AFTER `company_id`");
+                }
+                if (!$db->fieldExists('alamat_pemberi_tugas', 'company_experiences')) {
+                    $db->query("ALTER TABLE `company_experiences` ADD COLUMN `alamat_pemberi_tugas` TEXT NULL DEFAULT NULL AFTER `pemberi_tugas`");
+                }
+                if (!$db->fieldExists('no_kontrak', 'company_experiences')) {
+                    $db->query("ALTER TABLE `company_experiences` ADD COLUMN `no_kontrak` VARCHAR(150) NULL DEFAULT NULL AFTER `lokasi`");
+                }
+                if (!$db->fieldExists('tgl_kontrak', 'company_experiences')) {
+                    $db->query("ALTER TABLE `company_experiences` ADD COLUMN `tgl_kontrak` VARCHAR(30) NULL DEFAULT NULL AFTER `no_kontrak`");
+                }
+                if (!$db->fieldExists('no_bast', 'company_experiences')) {
+                    $db->query("ALTER TABLE `company_experiences` ADD COLUMN `no_bast` VARCHAR(150) NULL DEFAULT NULL AFTER `tgl_kontrak`");
+                }
+                if (!$db->fieldExists('tgl_bast', 'company_experiences')) {
+                    $db->query("ALTER TABLE `company_experiences` ADD COLUMN `tgl_bast` VARCHAR(30) NULL DEFAULT NULL AFTER `no_bast`");
                 }
                 if (!$db->fieldExists('gambar', 'company_experiences')) {
                     $db->query("ALTER TABLE `company_experiences` ADD COLUMN `gambar` VARCHAR(255) NULL DEFAULT NULL AFTER `deskripsi`");

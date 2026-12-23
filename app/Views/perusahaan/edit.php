@@ -241,30 +241,40 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th width="5%">No</th>
-                        <th width="9%">Foto</th>
-                        <th>Nama Pekerjaan / Proyek</th>
-                        <th width="18%">Pemberi Tugas</th>
-                        <th width="13%">Lokasi</th>
-                        <th width="14%">Nilai Proyek</th>
-                        <th width="16%">Periode</th>
-                        <th width="13%" class="text-center">Aksi</th>
+                        <th width="4%">No</th>
+                        <th>Nama Paket Pekerjaan &amp; Lokasi</th>
+                        <th width="20%">Nama &amp; Alamat Pemberi Tugas</th>
+                        <th width="16%">No. &amp; Tgl Kontrak</th>
+                        <th width="16%">No. &amp; Tgl BAST</th>
+                        <th width="13%">Nilai Kontrak (Rp)</th>
+                        <th width="11%" class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
+                    <?php
+                        $fmtIdDate = static function (?string $raw): string {
+                            $v = trim((string) $raw);
+                            if ($v === '') return '';
+                            $months = [
+                                '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
+                                '05' => 'Mei', '06' => 'Jun', '07' => 'Jul', '08' => 'Agu',
+                                '09' => 'Sep', '10' => 'Okt', '11' => 'Nov', '12' => 'Des',
+                            ];
+                            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m)) {
+                                return ((int) $m[3]) . ' ' . ($months[$m[2]] ?? $m[2]) . ' ' . $m[1];
+                            }
+                            return $v;
+                        };
+                    ?>
                     <?php foreach ($experiences as $idx => $exp): ?>
                         <?php $eId = (int) $exp['id']; ?>
                         <tr>
                             <td class="text-muted"><?= $idx + 1; ?></td>
                             <td>
-                                <?php if (!empty($exp['gambar'])): ?>
-                                    <img src="/<?= esc(ltrim((string) $exp['gambar'], '/')); ?>" alt="Foto Proyek" style="width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0;">
-                                <?php else: ?>
-                                    <span class="d-inline-flex align-items-center justify-content-center bg-light border text-muted rounded" style="width: 56px; height: 42px; font-size: 11px;">-</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
                                 <div class="fw-semibold text-dark"><?= esc($exp['nama_pekerjaan']); ?></div>
+                                <?php if (!empty($exp['lokasi'])): ?>
+                                    <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i><?= esc($exp['lokasi']); ?></div>
+                                <?php endif; ?>
                                 <?php $linkedSbu = (!empty($exp['sbu_id']) && isset($sbuMap[(int) $exp['sbu_id']])) ? $sbuMap[(int) $exp['sbu_id']] : null; ?>
                                 <?php if ($linkedSbu): ?>
                                     <div class="mt-1">
@@ -278,15 +288,28 @@
                                     </div>
                                 <?php endif; ?>
                             </td>
-                            <td class="small text-muted"><?= esc($exp['pemberi_tugas'] ?: '-'); ?></td>
-                            <td class="small text-muted"><?= esc($exp['lokasi'] ?: '-'); ?></td>
-                            <td class="small fw-semibold"><?= esc($exp['nilai_proyek'] ?: '-'); ?></td>
-                            <td>
-                                <?php if (!empty($exp['lama_proyek'])): ?>
-                                    <span class="badge bg-light text-dark border text-wrap text-start"><?= esc($exp['lama_proyek']); ?></span>
-                                <?php else: ?>
-                                    <span class="badge bg-light text-dark border"><?= esc($exp['tahun_proyek'] ?: '-'); ?></span>
+                            <td class="small">
+                                <div class="fw-semibold text-dark"><?= esc($exp['pemberi_tugas'] ?: '-'); ?></div>
+                                <?php if (!empty($exp['alamat_pemberi_tugas'])): ?>
+                                    <div class="text-muted" style="font-size: 12px;"><?= esc($exp['alamat_pemberi_tugas']); ?></div>
                                 <?php endif; ?>
+                            </td>
+                            <td class="small">
+                                <div class="text-dark fw-medium"><?= esc($exp['no_kontrak'] ?: '-'); ?></div>
+                                <?php $tglK = $fmtIdDate($exp['tgl_kontrak'] ?? ($exp['tanggal_mulai'] ?? '')); ?>
+                                <div class="text-muted" style="font-size: 12px;"><?= esc($tglK ?: '-'); ?></div>
+                            </td>
+                            <td class="small">
+                                <div class="text-dark fw-medium"><?= esc($exp['no_bast'] ?: '-'); ?></div>
+                                <?php $tglB = $fmtIdDate($exp['tgl_bast'] ?? ($exp['tanggal_selesai'] ?? '')); ?>
+                                <div class="text-muted" style="font-size: 12px;"><?= esc($tglB ?: '-'); ?></div>
+                            </td>
+                            <td class="small fw-semibold text-dark">
+                                <?php
+                                    $nRaw = (string) ($exp['nilai_proyek'] ?? '');
+                                    $nDigits = preg_replace('/[^0-9]/', '', preg_replace('/[,\.]\d{2}$/', '', $nRaw));
+                                    echo $nDigits !== '' ? number_format((float) $nDigits, 0, ',', '.') : esc($nRaw ?: '-');
+                                ?>
                             </td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center gap-1">
@@ -305,16 +328,22 @@
 <!-- MODAL TAMBAH PENGALAMAN -->
 <div class="modal fade" id="addExperienceModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form action="/perusahaan/experience/store/<?= (int) $company['id']; ?>" method="post" enctype="multipart/form-data" class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+        <form action="/perusahaan/experience/store/<?= (int) $company['id']; ?>" method="post" class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
 <?= csrf_field() ?>
             <div class="modal-header bg-light border-bottom px-4 py-3">
                 <h5 class="modal-title fw-bold text-dark mb-0"><i class="bi bi-briefcase-fill text-primary me-2"></i>Tambah Pengalaman Perusahaan</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small">Nama Pekerjaan / Proyek <span class="text-danger">*</span></label>
-                    <input type="text" name="nama_pekerjaan" class="form-control" placeholder="Contoh: Perencanaan Pembangunan Gedung Perkantoran..." required>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold small">Nama Paket Pekerjaan <span class="text-danger">*</span></label>
+                        <input type="text" name="nama_pekerjaan" class="form-control" placeholder="Contoh: Perencanaan Pembangunan Gedung Perkantoran..." required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small">Lokasi Pekerjaan</label>
+                        <input type="text" name="lokasi" class="form-control" placeholder="Contoh: DKI Jakarta">
+                    </div>
                 </div>
                 <div class="p-3 rounded-3 border bg-light mb-3">
                     <div class="row g-3 align-items-end">
@@ -341,47 +370,38 @@
                         </div>
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Nama Pemberi Tugas</label>
+                    <input type="text" name="pemberi_tugas" class="form-control" placeholder="Contoh: Kementerian PUPR / Pemprov DKI Jakarta">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Alamat Pemberi Tugas</label>
+                    <textarea name="alamat_pemberi_tugas" rows="2" class="form-control" placeholder="Contoh: Jl. Pattimura No. 20, Kebayoran Baru, Jakarta Selatan"></textarea>
+                </div>
                 <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small">Pemberi Tugas / Klien</label>
-                        <input type="text" name="pemberi_tugas" class="form-control" placeholder="Contoh: Kementerian PUPR / Pemprov DKI">
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold small">Nomor Kontrak</label>
+                        <input type="text" name="no_kontrak" class="form-control" placeholder="Contoh: HK.02.03/SPK/123/2024">
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small">Lokasi Pekerjaan</label>
-                        <input type="text" name="lokasi" class="form-control" placeholder="Contoh: DKI Jakarta">
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small">Nilai Proyek</label>
-                    <input type="text" name="nilai_proyek" class="form-control" placeholder="Contoh: Rp 1.500.000.000">
-                </div>
-                <div class="p-3 rounded-3 border bg-light mb-3">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <span class="fw-semibold small text-dark"><i class="bi bi-calendar-range text-primary me-1"></i>Periode Pelaksanaan Proyek</span>
-                        <div class="form-check form-switch mb-0">
-                            <input class="form-check-input exp-month-only-toggle" type="checkbox" id="addExpMonthOnly" data-target-prefix="addExpDate">
-                            <label class="form-check-label small fw-semibold text-primary" for="addExpMonthOnly">Hanya Bulan &amp; Tahun (tanpa tanggal)</label>
-                        </div>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small mb-1">Mulai Kapan</label>
-                            <input type="date" name="tanggal_mulai" id="addExpDateStart" class="form-control">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small mb-1">Selesai Kapan</label>
-                            <input type="date" name="tanggal_selesai" id="addExpDateEnd" class="form-control">
-                        </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small">Tanggal Kontrak</label>
+                        <input type="date" name="tgl_kontrak" class="form-control">
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small">Ringkasan / Keterangan Tambahan (Opsional)</label>
-                    <textarea name="deskripsi" rows="3" class="form-control" placeholder="Uraian singkat ruang lingkup pekerjaan..."></textarea>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold small">Nomor Berita Acara Serah Terima (BAST)</label>
+                        <input type="text" name="no_bast" class="form-control" placeholder="Contoh: BA.01.02/ST/456/2024">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small">Tanggal Berita Acara Serah Terima</label>
+                        <input type="date" name="tgl_bast" class="form-control">
+                    </div>
                 </div>
                 <div class="mb-0">
-                    <label class="form-label fw-semibold small">Gambar / Foto Proyek (Opsional)</label>
-                    <input type="file" name="gambar_file" class="form-control" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
-                    <div class="form-text">Format JPG, PNG, atau WebP (maks. 5 MB). Ditampilkan di kartu &amp; modal detail pengalaman perusahaan.</div>
+                    <label class="form-label fw-semibold small">Nilai Kontrak (Rp)</label>
+                    <input type="text" name="nilai_proyek" class="form-control" placeholder="Contoh: 1.500.000.000">
+                    <div class="form-text">Masukkan nominal angka nilai kontrak (contoh: 1.500.000.000).</div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top px-4 py-3">
@@ -397,20 +417,34 @@
     <?php $eId = (int) $exp['id']; ?>
     <div class="modal fade" id="editExpModal<?= $eId; ?>" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <form action="/perusahaan/experience/update/<?= $eId; ?>" method="post" enctype="multipart/form-data" class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <form action="/perusahaan/experience/update/<?= $eId; ?>" method="post" class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
 <?= csrf_field() ?>
                 <div class="modal-header bg-light border-bottom px-4 py-3">
                     <h5 class="modal-title fw-bold text-dark mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Pengalaman Perusahaan</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small">Nama Pekerjaan / Proyek <span class="text-danger">*</span></label>
-                        <input type="text" name="nama_pekerjaan" class="form-control" value="<?= esc($exp['nama_pekerjaan']); ?>" required>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold small">Nama Paket Pekerjaan <span class="text-danger">*</span></label>
+                            <input type="text" name="nama_pekerjaan" class="form-control" value="<?= esc($exp['nama_pekerjaan']); ?>" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold small">Lokasi Pekerjaan</label>
+                            <input type="text" name="lokasi" class="form-control" value="<?= esc($exp['lokasi'] ?? ''); ?>">
+                        </div>
                     </div>
                     <?php
                         $curSbuId = (int) ($exp['sbu_id'] ?? 0);
                         $isSbuSelected = ($curSbuId > 0 && isset($sbuMap[$curSbuId]));
+                        $rawTglKontrak = trim((string) ($exp['tgl_kontrak'] ?? ''));
+                        if ($rawTglKontrak === '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) ($exp['tanggal_mulai'] ?? '')))) {
+                            $rawTglKontrak = trim((string) $exp['tanggal_mulai']);
+                        }
+                        $rawTglBast = trim((string) ($exp['tgl_bast'] ?? ''));
+                        if ($rawTglBast === '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) ($exp['tanggal_selesai'] ?? '')))) {
+                            $rawTglBast = trim((string) $exp['tanggal_selesai']);
+                        }
                     ?>
                     <div class="p-3 rounded-3 border bg-light mb-3">
                         <div class="row g-3 align-items-end">
@@ -437,63 +471,38 @@
                             </div>
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Nama Pemberi Tugas</label>
+                        <input type="text" name="pemberi_tugas" class="form-control" value="<?= esc($exp['pemberi_tugas'] ?? ''); ?>">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Alamat Pemberi Tugas</label>
+                        <textarea name="alamat_pemberi_tugas" rows="2" class="form-control"><?= esc($exp['alamat_pemberi_tugas'] ?? ''); ?></textarea>
+                    </div>
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Pemberi Tugas / Klien</label>
-                            <input type="text" name="pemberi_tugas" class="form-control" value="<?= esc($exp['pemberi_tugas'] ?? ''); ?>">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold small">Nomor Kontrak</label>
+                            <input type="text" name="no_kontrak" class="form-control" value="<?= esc($exp['no_kontrak'] ?? ''); ?>">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Lokasi Pekerjaan</label>
-                            <input type="text" name="lokasi" class="form-control" value="<?= esc($exp['lokasi'] ?? ''); ?>">
-                        </div>
-                    </div>
-                    <?php
-                        $rawMulai   = trim((string) ($exp['tanggal_mulai'] ?? ''));
-                        $rawSelesai = trim((string) ($exp['tanggal_selesai'] ?? ''));
-                        $isMonthOnly = (bool) (preg_match('/^\d{4}-\d{2}$/', $rawMulai) || preg_match('/^\d{4}-\d{2}$/', $rawSelesai));
-                        $inputType = $isMonthOnly ? 'month' : 'date';
-                        $prefix = 'editExpDate_' . $eId;
-                    ?>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small">Nilai Proyek</label>
-                        <input type="text" name="nilai_proyek" class="form-control" value="<?= esc($exp['nilai_proyek'] ?? ''); ?>">
-                    </div>
-                    <div class="p-3 rounded-3 border bg-light mb-3">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                            <span class="fw-semibold small text-dark"><i class="bi bi-calendar-range text-primary me-1"></i>Periode Pelaksanaan Proyek</span>
-                            <div class="form-check form-switch mb-0">
-                                <input class="form-check-input exp-month-only-toggle" type="checkbox" id="editExpMonthOnly<?= $eId; ?>" data-target-prefix="<?= $prefix; ?>" <?= $isMonthOnly ? 'checked' : ''; ?>>
-                                <label class="form-check-label small fw-semibold text-primary" for="editExpMonthOnly<?= $eId; ?>">Hanya Bulan &amp; Tahun (tanpa tanggal)</label>
-                            </div>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold small mb-1">Mulai Kapan</label>
-                                <input type="<?= $inputType; ?>" name="tanggal_mulai" id="<?= $prefix; ?>Start" class="form-control" value="<?= esc($rawMulai); ?>">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold small mb-1">Selesai Kapan</label>
-                                <input type="<?= $inputType; ?>" name="tanggal_selesai" id="<?= $prefix; ?>End" class="form-control" value="<?= esc($rawSelesai); ?>">
-                            </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold small">Tanggal Kontrak</label>
+                            <input type="date" name="tgl_kontrak" class="form-control" value="<?= esc($rawTglKontrak); ?>">
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small">Ringkasan / Keterangan Tambahan (Opsional)</label>
-                        <textarea name="deskripsi" rows="3" class="form-control"><?= esc($exp['deskripsi'] ?? ''); ?></textarea>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold small">Nomor Berita Acara Serah Terima (BAST)</label>
+                            <input type="text" name="no_bast" class="form-control" value="<?= esc($exp['no_bast'] ?? ''); ?>">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold small">Tanggal Berita Acara Serah Terima</label>
+                            <input type="date" name="tgl_bast" class="form-control" value="<?= esc($rawTglBast); ?>">
+                        </div>
                     </div>
                     <div class="mb-0">
-                        <label class="form-label fw-semibold small">Gambar / Foto Proyek (Opsional)</label>
-                        <?php if (!empty($exp['gambar'])): ?>
-                            <div class="d-flex align-items-center gap-3 mb-2 p-2 border rounded bg-light">
-                                <img src="/<?= esc(ltrim((string) $exp['gambar'], '/')); ?>" alt="Foto Proyek" style="width: 72px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;">
-                                <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" name="remove_gambar" value="1" id="rmExpImg<?= $eId; ?>">
-                                    <label class="form-check-label small text-danger" for="rmExpImg<?= $eId; ?>">Hapus gambar saat ini</label>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-                        <input type="file" name="gambar_file" class="form-control" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
-                        <div class="form-text">Upload gambar baru untuk mengganti foto proyek (JPG/PNG/WebP, maks. 5 MB).</div>
+                        <label class="form-label fw-semibold small">Nilai Kontrak (Rp)</label>
+                        <input type="text" name="nilai_proyek" class="form-control" value="<?= esc($exp['nilai_proyek'] ?? ''); ?>">
+                        <div class="form-text">Masukkan nominal angka nilai kontrak (contoh: 1.500.000.000).</div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top px-4 py-3">
@@ -505,35 +514,6 @@
     </div>
 <?php endforeach; ?>
 <script>
-document.querySelectorAll('.exp-month-only-toggle').forEach(function (toggle) {
-    toggle.addEventListener('change', function () {
-        var prefix = this.getAttribute('data-target-prefix');
-        var startEl = document.getElementById(prefix + 'Start');
-        var endEl   = document.getElementById(prefix + 'End');
-        var monthOnly = this.checked;
-        [startEl, endEl].forEach(function (el) {
-            if (!el) return;
-            var cur = el.value || '';
-            if (monthOnly) {
-                if (/^\d{4}-\d{2}-\d{2}$/.test(cur)) {
-                    cur = cur.slice(0, 7);
-                } else if (!/^\d{4}-\d{2}$/.test(cur)) {
-                    cur = '';
-                }
-                el.type = 'month';
-                el.value = cur;
-            } else {
-                if (/^\d{4}-\d{2}$/.test(cur)) {
-                    cur = cur + '-01';
-                } else if (!/^\d{4}-\d{2}-\d{2}$/.test(cur)) {
-                    cur = '';
-                }
-                el.type = 'date';
-                el.value = cur;
-            }
-        });
-    });
-});
 document.querySelectorAll('.exp-sbu-toggle').forEach(function (sel) {
     var syncSbuToggle = function () {
         var wrap = document.getElementById(sel.getAttribute('data-target-wrapper'));
